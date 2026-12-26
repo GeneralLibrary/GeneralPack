@@ -19,8 +19,8 @@
     <BoxShadows x:Key="GeneralPackShadowDialog">0 20 70 0 #331C2B4C</BoxShadows>
     <!-- 自绘窗体本体（透明窗口内绘制，窗框四周留白 ≥ 偏移+模糊） -->
     <BoxShadows x:Key="GeneralPackShadowWindow">0 10 30 0 #291C2B4C</BoxShadows>
-    <!-- 选中导航项的主色光晕 -->
-    <BoxShadows x:Key="GeneralPackShadowPrimaryGlow">0 7 15 0.22 #4355FF</BoxShadows>
+    <!-- 选中导航项的主色光晕：偏移+模糊(3+7=10)必须 ≤ 导航项间距 10——过大曾被相邻项不透明底遮挡成直线（z-order 遮挡，非裁剪） -->
+    <BoxShadows x:Key="GeneralPackShadowPrimaryGlow">0 3 7 0.18 #4355FF</BoxShadows>
     <!-- 页头 Logo 底框 -->
     <BoxShadows x:Key="GeneralPackShadowLogo">0 7 14 0.20 #4355FF</BoxShadows>
 </ResourceDictionary>

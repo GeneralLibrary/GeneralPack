@@ -25,13 +25,6 @@ public partial class MainWindow : Window
         // 拖放事件需在 code-behind 用 DragDrop 静态类注册（XAML 属性方式在 Avalonia 12 不可用）
         Avalonia.Input.DragDrop.AddDragOverHandler(this, OnGpackDragOver);
         Avalonia.Input.DragDrop.AddDropHandler(this, OnGpackDrop);
-        // 临时诊断：dump 可视树确认 PART_Indicator 是否存在
-        Activated += (_, _) =>
-        {
-            var sb = new System.Text.StringBuilder();
-            DumpVisual(this, sb, 0);
-            System.IO.File.WriteAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "vistree.txt"), sb.ToString());
-        };
         DataContext = new MainWindowViewModel();
         Closed += (_, _) =>
         {
@@ -145,21 +138,5 @@ public partial class MainWindow : Window
             })
             .Where(p => !string.IsNullOrEmpty(p));
         return paths.FirstOrDefault(p => p!.EndsWith(".gpack", StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static void DumpVisual(Visual v, System.Text.StringBuilder sb, int depth)
-    {
-        var indent = new string(' ', depth * 2);
-        var clip = (v as Control)?.ClipToBounds;
-        var info = v switch
-        {
-            Control c => $"{c.GetType().Name} name={c.Name} visible={c.IsVisible} clip={clip} bounds={c.Bounds}",
-            _ => v.GetType().Name,
-        };
-        sb.AppendLine(indent + info);
-        foreach (var child in v.GetVisualChildren())
-        {
-            DumpVisual(child, sb, depth + 1);
-        }
     }
 }

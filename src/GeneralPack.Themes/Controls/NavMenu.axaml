@@ -3,7 +3,7 @@
 
     <!--
       侧栏导航（规范 §6.5）：沿用 ListBox 的 SelectedItem 绑定逻辑（外壳按页双向绑定 CurrentPage），
-      模板改为设计稿外观——菜单项高 52、圆角 13、项间距 7；
+      模板改为设计稿外观——菜单项高 52、圆角 13、项间距 10（≥ 光晕偏移+模糊，见 Shadows.axaml 的 GeneralPackShadowPrimaryGlow）；
       选中态 = 主色实底 + 主色光晕 + 右缘指示条（3×24，向右伸出 14，正好越过侧栏卡片的内边距）。
       图标底框（30×30 r9）与文字在 ItemTemplate 内容层，通过 Styles/Nav.axaml 的后代选择器随选中态变色。
 
@@ -21,7 +21,8 @@
         <Setter Property="Background" Value="{DynamicResource GeneralPackColorSurfaceMuted}" />
         <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextSecondary}" />
         <Setter Property="MinHeight" Value="52" />
-        <Setter Property="Margin" Value="0,0,0,7" />
+        <!-- 间距 10 = 光晕 token 偏移+模糊(3+7)：相邻项不透明底会按 z-order 盖住上一项溢出的光晕，间距必须容纳延伸量 -->
+        <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -61,8 +62,10 @@
         </Style>
     </ControlTheme>
 
-    <!-- 菜单容器：透明无边框，间距与滚动交给宿主卡片 -->
+    <!-- 菜单容器：透明无边框，间距与滚动交给宿主卡片。
+         ClipToBounds=False：ListBox 默认裁剪会把选中项光晕超出列表边界的部分裁掉（实测 dump 唯一 clip=True 节点） -->
     <ControlTheme x:Key="GeneralPackNavList" TargetType="ListBox">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="4,14" />
