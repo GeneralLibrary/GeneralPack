@@ -39,6 +39,8 @@ public static class NsisScriptGenerator
         sb.AppendLine($"OutFile \"{NsisPath(outFile)}\"");
         // Install.Dir 是 NSIS 表达式（可含 $PROGRAMFILES64 等常量），不能做 $ 转义；引号已由校验拦截
         sb.AppendLine($"InstallDir \"{installDir}\"");
+        // 覆盖安装：启动时读取上次安装写入的 InstallLocation，沿用旧安装目录（首次安装读不到，退回 InstallDir）
+        sb.AppendLine($"InstallDirRegKey {RegistryHive(project.Install.Mode)} \"{UninstallRegKey(project)}\" \"InstallLocation\"");
         // NSIS 合法值为 none|user|highest|admin；PerUser 对应 user（没有 current）
         sb.AppendLine(project.Install.Mode == InstallScope.PerMachine
             ? "RequestExecutionLevel admin"
@@ -55,6 +57,18 @@ public static class NsisScriptGenerator
         // ---- MUI 向导 ----
         sb.AppendLine("!include \"MUI2.nsh\"");
         sb.AppendLine("!define MUI_ABORTWARNING");
+        // 向导快捷方式选项页（MainExe 就绪且至少提供一种快捷方式时生成）：nsDialogs 自定义页 + LogicLib 条件创建
+        var offerShortcutChoices = !string.IsNullOrWhiteSpace(project.Shortcuts.MainExe)
+            && (project.Shortcuts.Desktop || project.Shortcuts.StartMenu);
+        if (offerShortcutChoices)
+        {
+            sb.AppendLine("!include \"nsDialogs.nsh\"");
+            sb.AppendLine("!include \"LogicLib.nsh\"");
+            sb.AppendLine("Var GPDesktopShortcutState");
+            sb.AppendLine("Var GPStartMenuShortcutState");
+            sb.AppendLine("Var GPDesktopCheck");
+            sb.AppendLine("Var GPStartMenuCheck");
+        }
         if (!string.IsNullOrEmpty(iconFile))
         {
             var iconPath = NsisPath(Path.GetFullPath(iconFile));
@@ -72,6 +86,11 @@ public static class NsisScriptGenerator
             sb.AppendLine($"!insertmacro MUI_PAGE_LICENSE \"{NsisPath(Path.GetFullPath(licenseFile))}\"");
         }
         sb.AppendLine("!insertmacro MUI_PAGE_DIRECTORY");
+        if (offerShortcutChoices)
+        {
+            // 自定义选项页夹在目录页与安装页之间；Create/Leave 函数在语言宏之后定义
+            sb.AppendLine("Page custom GPShortcutsPageCreate GPShortcutsPageLeave");
+        }
         sb.AppendLine("!insertmacro MUI_PAGE_INSTFILES");
         sb.AppendLine("!insertmacro MUI_PAGE_FINISH");
         if (project.Install.Uninstall)
@@ -83,6 +102,11 @@ public static class NsisScriptGenerator
         foreach (var language in project.Install.Languages)
         {
             sb.AppendLine($"!insertmacro MUI_LANGUAGE \"{language}\"");
+        }
+        if (offerShortcutChoices)
+        {
+            // LangString 必须定义在对应 MUI_LANGUAGE 之后（NSIS 规则）
+            AppendShortcutChoicePage(sb, project);
         }
         sb.AppendLine();
 
@@ -123,6 +147,69 @@ public static class NsisScriptGenerator
         return sb.ToString();
     }
 
+    /// <summary>快捷方式选项页（LangString + .onInit 默认勾选 + nsDialogs 自定义页函数）。</summary>
+    private static void AppendShortcutChoicePage(StringBuilder sb, InstallerProject project)
+    {
+        // 未覆盖的语言统一回退英文文案；SimpChinese 用中文。LangString 必须在对应 MUI_LANGUAGE 之后（NSIS 规则）
+        foreach (var language in project.Install.Languages)
+        {
+            var texts = ShortcutTexts(language);
+            var langMacro = $"${{LANG_{language.ToUpperInvariant()}}}";
+            sb.AppendLine($"LangString GPShortcutsTitle {langMacro} \"{NsisString.Escape(texts.Title)}\"");
+            sb.AppendLine($"LangString GPShortcutsSubtitle {langMacro} \"{NsisString.Escape(texts.Subtitle)}\"");
+            sb.AppendLine($"LangString GPDesktopShortcut {langMacro} \"{NsisString.Escape(texts.Desktop)}\"");
+            sb.AppendLine($"LangString GPStartMenuShortcut {langMacro} \"{NsisString.Escape(texts.StartMenu)}\"");
+        }
+        // 状态变量默认勾选：跳过页面（静默安装 /S）或用户未进选项页时按制作配置创建快捷方式
+        sb.AppendLine();
+        sb.AppendLine("Function .onInit");
+        if (project.Shortcuts.Desktop)
+        {
+            sb.AppendLine("  StrCpy $GPDesktopShortcutState 1");
+        }
+        if (project.Shortcuts.StartMenu)
+        {
+            sb.AppendLine("  StrCpy $GPStartMenuShortcutState 1");
+        }
+        sb.AppendLine("FunctionEnd");
+        // 选项页：按制作配置生成复选框（配置 false 的项不出现，安装用户无法开启）
+        sb.AppendLine();
+        sb.AppendLine("Function GPShortcutsPageCreate");
+        sb.AppendLine("  !insertmacro MUI_HEADER_TEXT \"$(GPShortcutsTitle)\" \"$(GPShortcutsSubtitle)\"");
+        sb.AppendLine("  nsDialogs::Create 1018");
+        sb.AppendLine("  Pop $0");
+        if (project.Shortcuts.Desktop)
+        {
+            sb.AppendLine("  ${NSD_CreateCheckbox} 0 0u 100% 12u \"$(GPDesktopShortcut)\"");
+            sb.AppendLine("  Pop $GPDesktopCheck");
+            sb.AppendLine("  ${NSD_SetState} $GPDesktopCheck 1");
+        }
+        if (project.Shortcuts.StartMenu)
+        {
+            sb.AppendLine("  ${NSD_CreateCheckbox} 0 20u 100% 12u \"$(GPStartMenuShortcut)\"");
+            sb.AppendLine("  Pop $GPStartMenuCheck");
+            sb.AppendLine("  ${NSD_SetState} $GPStartMenuCheck 1");
+        }
+        sb.AppendLine("  nsDialogs::Show");
+        sb.AppendLine("FunctionEnd");
+        sb.AppendLine();
+        sb.AppendLine("Function GPShortcutsPageLeave");
+        if (project.Shortcuts.Desktop)
+        {
+            sb.AppendLine("  ${NSD_GetState} $GPDesktopCheck $GPDesktopShortcutState");
+        }
+        if (project.Shortcuts.StartMenu)
+        {
+            sb.AppendLine("  ${NSD_GetState} $GPStartMenuCheck $GPStartMenuShortcutState");
+        }
+        sb.AppendLine("FunctionEnd");
+    }
+
+    private static (string Title, string Subtitle, string Desktop, string StartMenu) ShortcutTexts(string language) =>
+        language.Equals("SimpChinese", StringComparison.OrdinalIgnoreCase)
+            ? ("快捷方式", "选择要创建的快捷方式", "创建桌面快捷方式", "创建开始菜单快捷方式")
+            : ("Shortcuts", "Choose which shortcuts to create", "Create a desktop shortcut", "Create a Start Menu shortcut");
+
     /// <summary>替换 {name} / {version} 占位符。</summary>
     public static string ExpandPlaceholders(string template, InstallerProject project) =>
         template
@@ -156,16 +243,28 @@ public static class NsisScriptGenerator
             return;
         }
         var target = $"\"$INSTDIR\\{NsisPath(main)}\"";
-        var dirPart = Path.GetDirectoryName(main) ?? "";
-        var workingDir = string.IsNullOrEmpty(dirPart) ? "\"$INSTDIR\"" : $"\"$INSTDIR\\{NsisPath(dirPart)}\"";
+        // 快捷方式图标：打包进安装包，安装时释放到临时目录再引用（固定文件名，避免 APPNAME 含路径敏感字符）。
+        // 注意 CreateShortCut 第 4 参是 icon_file（NSIS 没有工作目录参数，默认取主程序所在目录）；空串 = 用主程序自身图标。
+        var iconParam = "\"\"";
+        if (!string.IsNullOrWhiteSpace(project.Shortcuts.Icon))
+        {
+            var iconPath = NsisPath(Path.GetFullPath(project.Shortcuts.Icon));
+            sb.AppendLine($"  File \"/oname=$TEMP\\gpack-shortcut-icon.ico\" \"{iconPath}\"");
+            iconParam = "\"$TEMP\\gpack-shortcut-icon.ico\" 0";
+        }
+        // 创建与否由向导选项页勾选状态决定（默认勾选；.onInit 已初始化，静默安装按默认创建）
         if (project.Shortcuts.StartMenu)
         {
-            sb.AppendLine("  CreateDirectory \"$SMPROGRAMS\\${APPNAME}\"");
-            sb.AppendLine($"  CreateShortcut \"$SMPROGRAMS\\${{APPNAME}}\\${{APPNAME}}.lnk\" {target} \"\" {workingDir}");
+            sb.AppendLine("  ${If} $GPStartMenuShortcutState == 1");
+            sb.AppendLine("    CreateDirectory \"$SMPROGRAMS\\${APPNAME}\"");
+            sb.AppendLine($"    CreateShortcut \"$SMPROGRAMS\\${{APPNAME}}\\${{APPNAME}}.lnk\" {target} \"\" {iconParam}");
+            sb.AppendLine("  ${EndIf}");
         }
         if (project.Shortcuts.Desktop)
         {
-            sb.AppendLine($"  CreateShortcut \"$DESKTOP\\${{APPNAME}}.lnk\" {target} \"\" {workingDir}");
+            sb.AppendLine("  ${If} $GPDesktopShortcutState == 1");
+            sb.AppendLine($"    CreateShortcut \"$DESKTOP\\${{APPNAME}}.lnk\" {target} \"\" {iconParam}");
+            sb.AppendLine("  ${EndIf}");
         }
     }
 
@@ -191,6 +290,8 @@ public static class NsisScriptGenerator
         var hive = RegistryHive(project.Install.Mode);
         var key = UninstallRegKey(project);
         sb.AppendLine($"  WriteRegStr {hive} \"{key}\" \"DisplayName\" \"${{APPNAME}} ${{APPVERSION}}\"");
+        // InstallLocation 供 InstallDirRegKey 与控制面板"安装位置"使用
+        sb.AppendLine($"  WriteRegStr {hive} \"{key}\" \"InstallLocation\" \"$INSTDIR\"");
         if (!string.IsNullOrWhiteSpace(project.Publisher))
         {
             sb.AppendLine($"  WriteRegStr {hive} \"{key}\" \"Publisher\" \"${{APPCOMPANY}}\"");

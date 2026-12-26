@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GeneralPack.ViewModels"
         xmlns:views="using:GeneralPack.Views"
+        xmlns:lp="using:GeneralPack.Localization"
         x:DataType="vm:MainWindowViewModel"
-        Title="GeneralPack · 安装包制作"
+        Title="{Translate {x:Static lp:LanguageManager+Keys.app_title}}"
         Width="1280" Height="820" MinWidth="1100" MinHeight="700"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
@@ -57,7 +58,7 @@
                             CornerRadius="{DynamicResource GeneralPackRadiusCompact}"
                             Background="{DynamicResource GeneralPackColorPrimary}"
                             BoxShadow="{DynamicResource GeneralPackShadowLogo}">
-                        <TextBlock Text="G"
+                        <TextBlock Text="P"
                                    Foreground="{DynamicResource GeneralPackColorTextOnPrimary}"
                                    FontSize="{DynamicResource GeneralPackFontSizeSubtitle}"
                                    FontWeight="{DynamicResource GeneralPackFontWeightBold}"
@@ -65,7 +66,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center" Spacing="1">
                         <TextBlock Text="GeneralPack" Classes="SectionTitle" />
-                        <TextBlock Text="NSIS 安装包制作" Classes="FooterNote" />
+                        <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.app_subtitle}}" Classes="FooterNote" />
                     </StackPanel>
                 </StackPanel>
                 <!-- 拖动热区：页头空白区（拖动移动窗口，双击切换最大化） -->
@@ -85,13 +86,13 @@
                     <Border Width="1" Height="30" Background="{DynamicResource GeneralPackColorDivider}" Margin="0,0,2,0" />
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Button Classes="Caption" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnMinimizeClick"
-                                ToolTip.Tip="最小化">
+                                ToolTip.Tip="{Translate {x:Static lp:LanguageManager+Keys.app_tooltip_minimize}}">
                             <Path Width="16" Height="16" Stretch="None"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.5" Data="M3,9 H13" />
                         </Button>
                         <Button Classes="Caption" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnMaximizeRestoreClick"
-                                ToolTip.Tip="最大化 / 还原">
+                                ToolTip.Tip="{Translate {x:Static lp:LanguageManager+Keys.app_tooltip_maximize}}">
                             <Panel>
                                 <Path Width="16" Height="16" Stretch="None" x:Name="MaximizeIcon"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -102,7 +103,7 @@
                             </Panel>
                         </Button>
                         <Button Classes="Caption Close" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnCloseClick"
-                                ToolTip.Tip="关闭">
+                                ToolTip.Tip="{Translate {x:Static lp:LanguageManager+Keys.app_tooltip_close}}">
                             <Path Width="16" Height="16" Stretch="None"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.5" Data="M4,4 L12,12 M12,4 L4,12" />

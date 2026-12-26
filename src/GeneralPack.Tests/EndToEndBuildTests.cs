@@ -134,6 +134,80 @@ public class EndToEndBuildTests
         Assert.Contains(result.Errors, e => e.Line == 10);
     }
 
+    [Fact]
+    public async Task Generated_script_with_wizard_shortcuts_icon_and_license_compiles()
+    {
+        var makensis = Makensis();
+        if (makensis is null)
+        {
+            _output.WriteLine("makensis 不可用，跳过。");
+            return;
+        }
+
+        using var dir = new TempDir();
+        File.WriteAllBytes(Path.Combine(dir.Path, "app.exe"), RandomBytes(32 * 1024));
+        var iconPath = Path.Combine(dir.Path, "icon.ico");
+        await File.WriteAllBytesAsync(iconPath, MinimalIconBytes());
+        File.WriteAllText(Path.Combine(dir.Path, "license.txt"), "Sample license text.");
+        var scan = SourceScanner.Scan([new SourceFolder { Path = dir.Path }]);
+
+        var project = new InstallerProject
+        {
+            Name = "WizardTest",
+            Version = "1.0.0",
+            Publisher = "GeneralPack Tests",
+            Sources = [new SourceFolder { Path = dir.Path }],
+            Install = new InstallOptions
+            {
+                Dir = "$LOCALAPPDATA\\WizardTest",
+                Mode = InstallScope.PerUser,
+                Languages = ["English"],
+                LicenseFile = Path.Combine(dir.Path, "license.txt"),
+            },
+            Shortcuts = new ShortcutOptions
+            {
+                MainExe = "app.exe",
+                Desktop = true,
+                StartMenu = true,
+                Icon = iconPath,
+                RunAfter = "app.exe",
+            },
+            Build = new BuildOptions { OutputDir = Path.Combine(dir.Path, "out"), FileName = "{name}-setup.exe", Compressor = NsisCompressor.Lzma },
+        };
+        var issues = ProjectValidator.Validate(project);
+        Assert.DoesNotContain(issues, i => i.Severity == ValidationSeverity.Error);
+
+        Directory.CreateDirectory(project.Build.OutputDir);
+        var outFile = Path.Combine(project.Build.OutputDir, "WizardTest-setup.exe");
+        var script = NsisScriptGenerator.Generate(project, scan, outFile, project.Install.LicenseFile, null);
+        var scriptPath = Path.Combine(dir.Path, "WizardTest.gp.nsi");
+        await File.WriteAllTextAsync(scriptPath, script);
+
+        var runner = new BuildRunner();
+        var result = await runner.RunAsync(
+            new BuildRequest(makensis, scriptPath, scan.TotalBytes),
+            log: new Progress<string>(line => _output.WriteLine(line)));
+
+        Assert.True(result.Success, $"编译失败：{string.Join("; ", result.Errors.Select(e => e.Message))}");
+        Assert.True(File.Exists(outFile));
+    }
+
+    /// <summary>1×1 32bpp 最小 ICO（ICONDIR + ICONDIRENTRY + BITMAPINFOHEADER + 像素 + AND mask）。</summary>
+    private static byte[] MinimalIconBytes()
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write((ushort)0); w.Write((ushort)1); w.Write((ushort)1);              // ICONDIR: reserved/type/count
+        w.Write((byte)1); w.Write((byte)1); w.Write((byte)0); w.Write((byte)0); // entry: width/height/colors/reserved
+        w.Write((ushort)1); w.Write((ushort)32);                                 // planes / bit count
+        w.Write(48); w.Write(22);                                                // bytes in image / offset
+        w.Write(40); w.Write(1); w.Write(2); w.Write((ushort)1); w.Write((ushort)32); // BITMAPINFOHEADER（高度=2：XOR+AND）
+        w.Write(0L); w.Write(0L); w.Write(0L);                                   // header 其余 24 字节
+        w.Write(0u); w.Write(0u);                                                // XOR：1 px BGRA
+        w.Write(0u);                                                             // AND mask
+        return ms.ToArray();
+    }
+
     private static string FindFixture(string name)
     {
         // 从测试程序目录向上定位仓库的 tests/fixtures/nsis

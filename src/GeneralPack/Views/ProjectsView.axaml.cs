@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using GeneralPack.Localization;
 using GeneralPack.ViewModels;
 
 namespace GeneralPack.Views;
@@ -24,10 +25,10 @@ public partial class ProjectsView : UserControl
         }
         var options = new FilePickerSaveOptions
         {
-            Title = "新建安装包项目",
-            SuggestedFileName = "新项目",
+            Title = L.S("dialog_new_title"),
+            SuggestedFileName = L.S("dialog_fallback_name"),
             DefaultExtension = ".gpack",
-            FileTypeChoices = [new FilePickerFileType("GeneralPack 项目") { Patterns = ["*.gpack"] }],
+            FileTypeChoices = [new FilePickerFileType(L.S("dialog_type_project")) { Patterns = ["*.gpack"] }],
         };
         var file = await storage.SaveFilePickerAsync(options);
         if (file?.Path.LocalPath is not { Length: > 0 } path)
@@ -51,9 +52,9 @@ public partial class ProjectsView : UserControl
         }
         var options = new FilePickerOpenOptions
         {
-            Title = "打开安装包项目",
+            Title = L.S("dialog_open_title"),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("GeneralPack 项目") { Patterns = ["*.gpack"] }],
+            FileTypeFilter = [new FilePickerFileType(L.S("dialog_type_project")) { Patterns = ["*.gpack"] }],
         };
         var files = await storage.OpenFilePickerAsync(options);
         if (files.Count > 0)

@@ -53,8 +53,7 @@ public static class SourceScanner
                     : $"{targetDir}\\{match.Path.Replace('/', '\\')}";
                 if (byRelative.TryGetValue(relative, out var owner))
                 {
-                    throw new InvalidOperationException(
-                        $"安装路径冲突：\"{relative}\" 同时来自 \"{owner}\" 与 \"{source.Path}\"（文件会互相覆盖）。请调整源目录或目标子目录。");
+                    throw new LocalizedException("core_conflict_fmt", $"\"{relative}\"（来自 \"{owner}\" 与 \"{source.Path}\"）");
                 }
                 byRelative[relative] = source.Path;
                 var length = new FileInfo(absolute).Length;

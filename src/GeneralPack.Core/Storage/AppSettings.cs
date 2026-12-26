@@ -14,6 +14,9 @@ public sealed class AppSettings
     /// <summary>默认输出目录（新建项目时预填）。</summary>
     public string? DefaultOutputDir { get; set; }
 
+    /// <summary>界面语言："zh-Hans" / "en"；null = 跟随系统（由 UI 层解析并应用）。</summary>
+    public string? Language { get; set; }
+
     /// <summary>最近打开的项目（最多 10 条，新的在前）。</summary>
     public List<string> RecentProjects { get; set; } = [];
 

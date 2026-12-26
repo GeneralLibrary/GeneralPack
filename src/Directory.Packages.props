@@ -13,6 +13,8 @@
         <PackageVersion Include="Irihi.Ursa" Version="2.3.2" />
         <PackageVersion Include="Irihi.Ursa.Themes.Semi" Version="2.3.2" />
         <PackageVersion Include="Irihi.Avalonia.Shared" Version="0.5.0" />
+        <!-- i18n：source generator，JSON 资源 → IObservable 强类型属性（本地缓存已验证 1.0.0） -->
+        <PackageVersion Include="Irihi.Lingua" Version="1.0.0" />
         <!-- 曲线图：阶段 3 使用；LiveChartsCore 2.2.0 仍依赖 Avalonia 11，不可用 -->
         <PackageVersion Include="ScottPlot.Avalonia" Version="5.1.59" />
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />

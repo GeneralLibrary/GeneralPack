@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GeneralPack.Core.Storage;
+using GeneralPack.Localization;
 
 namespace GeneralPack.ViewModels;
 
@@ -16,9 +17,8 @@ public partial class ProjectsPageViewModel : PageViewModel
     {
         _settings = settings;
         _recentProjects = [.. settings.RecentProjects];
+        SetTitleKey("nav_projects");
     }
-
-    public override string Title => "项目";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRecent))]

@@ -1,12 +1,14 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GeneralPack.Core;
 using GeneralPack.Core.Backends.Nsis;
 using GeneralPack.Core.Build;
 using GeneralPack.Core.Files;
 using GeneralPack.Core.Models;
 using GeneralPack.Core.Storage;
 using GeneralPack.Core.Validation;
+using GeneralPack.Localization;
 
 namespace GeneralPack.ViewModels;
 
@@ -21,10 +23,14 @@ public enum BuildStage
     Done,
 }
 
+/// <summary>校验结果展示项（UI 层按当前语言渲染 ValidationIssue；语言切换时由 VM 重建）。</summary>
+public sealed record IssueItem(string DisplayText);
+
 /// <summary>
 /// 制作页：项目编辑 + 制作流水线（校验 → 扫描 → 生成脚本 → makensis 编译 → 采样）。
 /// 点击「制作」立即置 IsBuilding 弹出等待遮罩；重活全部在后台线程；
 /// 采样由 MetricsSampler 后台定时进行，UI 用渲染定时器拉快照（编译再重也不卡界面）。
+/// 用户可见文案走 L.S；状态类文本用 factory 模式（赋值时 + 语言切换时各求值一次）。
 /// </summary>
 public partial class BuildPageViewModel : PageViewModel
 {
@@ -35,9 +41,12 @@ public partial class BuildPageViewModel : PageViewModel
         _settings = settings;
         Project = NewDefaultProject();
         _issues = [];
-    }
+        SetTitleKey("nav_build");
+        SetStatus(() => L.S("status_fresh"));
 
-    public override string Title => "制作";
+        // 语言切换：重算阶段/状态/结果/校验列表等缓存文本（标题基类已自理）
+        L.CultureChanged += OnLanguageChanged;
+    }
 
     /// <summary>当前编辑的项目模型。</summary>
     public InstallerProject Project { get; private set; }
@@ -49,24 +58,31 @@ public partial class BuildPageViewModel : PageViewModel
     [ObservableProperty]
     private string? _projectName;
 
-    /// <summary>校验结果（带字段定位）。</summary>
+    /// <summary>校验结果（原始 issue，供语言切换重渲染）。</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasIssues))]
     private ObservableCollection<ValidationIssue> _issues;
 
+    /// <summary>校验结果的本地化展示列表（校验完成与语言切换时重建）。</summary>
+    [ObservableProperty]
+    private ObservableCollection<IssueItem> _issueItems = [];
+
     public bool HasIssues => Issues.Count > 0;
 
-    /// <summary>状态栏文字。</summary>
+    /// <summary>状态栏文字（赋值须经 SetStatus，保留 factory 供语言切换重算）。</summary>
     [ObservableProperty]
-    private string _statusText = "新建项目尚未保存";
+    private string _statusText = "";
 
-    private static void UiLog(string msg)
+    private Func<string>? _statusFactory;
+
+    private void SetStatus(Func<string> factory)
     {
-        try { System.IO.File.AppendAllText(@"C:/Users/zhuzh/.zcode/tmp/generalpack/ui.log", $"[{DateTime.Now:HH:mm:ss.fff}] {msg}" + System.Environment.NewLine); } catch { }
+        _statusFactory = factory;
+        StatusText = factory();
     }
 
     /// <summary>操作栏标题。</summary>
-    public string ProjectTitle => ProjectFilePath ?? "未保存的新项目";
+    public string ProjectTitle => ProjectFilePath ?? L.S("status_unsaved_new");
 
     partial void OnProjectFilePathChanged(string? value) => OnPropertyChanged(nameof(ProjectTitle));
 
@@ -102,11 +118,11 @@ public partial class BuildPageViewModel : PageViewModel
 
     public string StageText => Stage switch
     {
-        BuildStage.Validating => "正在校验项目…",
-        BuildStage.Scanning => "正在扫描安装文件…",
-        BuildStage.Generating => "正在生成 NSIS 脚本…",
-        BuildStage.Compiling => "正在编译安装包…",
-        BuildStage.Done => "制作完成",
+        BuildStage.Validating => L.S("stage_validating"),
+        BuildStage.Scanning => L.S("stage_scanning"),
+        BuildStage.Generating => L.S("stage_generating"),
+        BuildStage.Compiling => L.S("stage_compiling"),
+        BuildStage.Done => L.S("stage_done"),
         _ => "",
     };
 
@@ -126,16 +142,24 @@ public partial class BuildPageViewModel : PageViewModel
     [ObservableProperty]
     private string _sizeText = "—";
 
-    /// <summary>日志面板（追加式纯文本，量级可控）。</summary>
+    /// <summary>日志面板（追加式纯文本，量级可控；保持发出时语言，不随切换回溯翻译）。</summary>
     [ObservableProperty]
     private string _logText = "";
 
-    /// <summary>结果卡（成功/失败共用，null 隐藏）。</summary>
+    /// <summary>结果卡（成功/失败共用，null 隐藏；赋值须经 SetResult 保留 factory）。</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResult))]
     [NotifyPropertyChangedFor(nameof(ShowBuildPanel))]
     [NotifyPropertyChangedFor(nameof(PanelRows))]
     private string? _resultSummary;
+
+    private Func<string>? _resultFactory;
+
+    private void SetResult(Func<string> factory)
+    {
+        _resultFactory = factory;
+        ResultSummary = factory();
+    }
 
     [ObservableProperty]
     private string? _outputFilePath;
@@ -159,6 +183,32 @@ public partial class BuildPageViewModel : PageViewModel
         }
     }
 
+    // ==================== 语言切换 ====================
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(ProjectTitle));
+        OnPropertyChanged(nameof(StageText));
+        RefreshIssueItems();
+        if (_statusFactory is not null)
+        {
+            StatusText = _statusFactory();
+        }
+        if (_resultFactory is not null)
+        {
+            ResultSummary = _resultFactory();
+        }
+    }
+
+    /// <summary>校验 issue → 当前语言的展示行（含严重级标签与字段定位）。</summary>
+    private static IssueItem ToIssueItem(ValidationIssue i) => new(
+        $"{L.S(i.Severity == ValidationSeverity.Error ? "common_error" : "common_warning")} [{i.Field}] {L.S(i.Code, i.Args)}");
+
+    /// <summary>校验 issue → 当前语言的正文（[field] 文案，不含严重级前缀）。</summary>
+    private static string IssueBody(ValidationIssue i) => $"[{i.Field}] {L.S(i.Code, i.Args)}";
+
+    private void RefreshIssueItems() => IssueItems = [.. Issues.Select(ToIssueItem)];
+
     // ==================== 项目文件 ====================
 
     public static BuildPageViewModel Load(AppSettings settings, string path)
@@ -174,7 +224,7 @@ public partial class BuildPageViewModel : PageViewModel
             Project = project,
         };
         vm.ProjectName = vm.Project.Name;
-        vm.StatusText = "已打开";
+        vm.SetStatus(() => L.S("status_opened"));
         return vm;
     }
 
@@ -190,15 +240,15 @@ public partial class BuildPageViewModel : PageViewModel
 
     public bool Save()
     {
-        UiLog("Save triggered");
         if (string.IsNullOrEmpty(ProjectFilePath))
         {
-            StatusText = "请先选择保存位置";
+            SetStatus(() => L.S("status_need_save_path"));
             return false;
         }
         Project.Name = ProjectName ?? Project.Name;
         ProjectStore.Save(ProjectFilePath, Project);
-        StatusText = $"已保存 {Path.GetFileName(ProjectFilePath)}";
+        var fileName = Path.GetFileName(ProjectFilePath);
+        SetStatus(() => L.S("status_saved_fmt", fileName));
         return true;
     }
 
@@ -218,7 +268,8 @@ public partial class BuildPageViewModel : PageViewModel
         }
         ProjectName = Project.Name;
         Issues.Clear();
-        StatusText = "已打开";
+        RefreshIssueItems();
+        SetStatus(() => L.S("status_opened"));
         OnPropertyChanged(nameof(Project));
         OnPropertyChanged(nameof(ModeIndex));
         OnPropertyChanged(nameof(ArchIndex));
@@ -279,12 +330,15 @@ public partial class BuildPageViewModel : PageViewModel
     [RelayCommand]
     private void Validate()
     {
-        UiLog("Validate triggered");
         Project.Name = ProjectName ?? Project.Name;
-        Issues = [.. ProjectValidator.Validate(Project)];
-        StatusText = Issues.Count == 0
-            ? "校验通过"
-            : $"校验发现 {Issues.Count(i => i.Severity == ValidationSeverity.Error)} 个错误 / {Issues.Count(i => i.Severity == ValidationSeverity.Warning)} 个警告";
+        var issues = ProjectValidator.Validate(Project);
+        Issues = [.. issues];
+        RefreshIssueItems();
+        SetStatus(() => issues.Count == 0
+            ? L.S("status_validate_ok")
+            : L.S("status_validate_issues_fmt",
+                issues.Count(i => i.Severity == ValidationSeverity.Error),
+                issues.Count(i => i.Severity == ValidationSeverity.Warning)));
     }
 
     /// <summary>为弹窗生成 NSIS 脚本预览。返回 false 时 error 含原因（基本信息缺失或生成异常）。</summary>
@@ -297,8 +351,7 @@ public partial class BuildPageViewModel : PageViewModel
         var errors = issues.Where(i => i.Severity == ValidationSeverity.Error && !i.Field.StartsWith("sources", StringComparison.Ordinal)).ToList();
         if (errors.Count > 0)
         {
-            error = "先解决以下问题：" + Environment.NewLine +
-                    string.Join(Environment.NewLine, errors.Select(i => $"- {i.Message}"));
+            error = L.S("result_fix_first_fmt", string.Join(Environment.NewLine, errors.Select(i => "- " + L.S(i.Code, i.Args))));
             return false;
         }
         try
@@ -308,9 +361,14 @@ public partial class BuildPageViewModel : PageViewModel
             script = NsisScriptGenerator.Generate(Project, scan, ResolveOutputPath(scan), Project.Install.LicenseFile, Project.Build.Icon);
             return true;
         }
+        catch (LocalizedException lex)
+        {
+            error = L.S("result_gen_failed_fmt", L.S(lex.Code, lex.Args));
+            return false;
+        }
         catch (Exception ex)
         {
-            error = "生成失败：" + ex.Message;
+            error = L.S("result_gen_failed_fmt", ex.Message);
             return false;
         }
     }
@@ -327,10 +385,10 @@ public partial class BuildPageViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanBuild))]
     private async Task BuildAsync()
     {
-        UiLog("BuildAsync triggered");
         Project.Name = ProjectName ?? Project.Name;
         IsBuilding = true;
         HasOutputPath = false;
+        _resultFactory = null;
         ResultSummary = null;
         LogText = "";
         BuildPercent = 0;
@@ -350,22 +408,23 @@ public partial class BuildPageViewModel : PageViewModel
             if (validationErrors.Count > 0)
             {
                 Issues = [.. validationErrors];
-                Finish(false, "校验未通过：\n" + string.Join("\n", validationErrors.Select(i => $"[{i.Field}] {i.Message}")));
+                RefreshIssueItems();
+                Finish(false, () => L.S("result_validate_failed_fmt", string.Join("\n", validationErrors.Select(IssueBody))));
                 return;
             }
 
             // 2. 扫描（可能很慢：大目录）
             Stage = BuildStage.Scanning;
-            LogLine("扫描安装文件…");
+            LogLine(L.S("log_scanning"));
             var scan = await Task.Run(() => SourceScanner.Scan(Project.Sources), _buildCts.Token);
-            LogLine($"共 {scan.Count} 个文件，{FormatBytes(scan.TotalBytes)}。");
+            LogLine(L.S("log_files_fmt", scan.Count, FormatBytes(scan.TotalBytes)));
 
             // 3. 生成脚本
             Stage = BuildStage.Generating;
             var makensis = NsisToolchain.Locate(string.IsNullOrWhiteSpace(_settings.NsisPath) ? null : _settings.NsisPath);
             if (makensis is null)
             {
-                Finish(false, "未找到 makensis.exe。请在「设置」页填写路径，或运行 tools/get-nsis.ps1 获取 NSIS。");
+                Finish(false, () => L.S("result_makensis_missing"));
                 return;
             }
             var buildDir = Path.Combine(string.IsNullOrWhiteSpace(Project.Build.OutputDir) ? "." : Project.Build.OutputDir, ".gp-build");
@@ -374,7 +433,7 @@ public partial class BuildPageViewModel : PageViewModel
             var outputPath = ResolveOutputPath(scan);
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
             await Task.Run(() => File.WriteAllText(scriptPath, NsisScriptGenerator.Generate(Project, scan, outputPath, Project.Install.LicenseFile, Project.Build.Icon)), _buildCts.Token);
-            LogLine($"脚本已生成：{scriptPath}");
+            LogLine(L.S("log_script_fmt", scriptPath));
 
             // 4. 编译 + 采样
             Stage = BuildStage.Compiling;
@@ -382,7 +441,7 @@ public partial class BuildPageViewModel : PageViewModel
             {
                 _latestCompressedBytes = p.CompressedBytes;
                 BuildPercent = p.Percent;
-                CurrentFileText = p.CurrentFile is null ? "" : $"当前：{p.CurrentFile}";
+                CurrentFileText = p.CurrentFile is null ? "" : L.S("status_current_fmt", p.CurrentFile);
             });
             var log = new Progress<string>(LogLine);
             var runner = new BuildRunner();
@@ -405,28 +464,47 @@ public partial class BuildPageViewModel : PageViewModel
             if (result.Success)
             {
                 BuildPercent = 100;
-                var ratio = result.UncompressedSize is > 0 && result.TotalSize is > 0
-                    ? $"，压缩至源文件 {(double)result.TotalSize.Value / result.UncompressedSize.Value:P1}"
-                    : "";
-                Finish(true, $"✔ 制作成功：{Path.GetFileName(result.OutputPath ?? outputPath)}（{FormatBytes(result.TotalSize ?? 0)}，耗时 {result.Duration.TotalSeconds:F1} 秒{ratio}）");
+                Finish(true, () =>
+                {
+                    var ratio = result.UncompressedSize is > 0 && result.TotalSize is > 0
+                        ? L.S("result_ratio_fmt", (double)result.TotalSize.Value / result.UncompressedSize.Value)
+                        : "";
+                    return L.S("result_success_fmt",
+                        Path.GetFileName(result.OutputPath ?? outputPath),
+                        FormatBytes(result.TotalSize ?? 0),
+                        result.Duration.TotalSeconds.ToString("F1"),
+                        ratio);
+                });
                 OutputFilePath = result.OutputPath ?? outputPath;
                 HasOutputPath = true;
             }
             else
             {
-                var errors = string.Join("\n", result.Errors.Select(e => e.Line is null ? e.Message : $"第 {e.Line} 行：{e.Message}"));
-                Finish(false, "✘ 制作失败\n" + (errors.Length == 0 ? "makensis 异常退出。" : errors));
+                Finish(false, () => L.S("result_failed_fmt", FormatBuildErrors(result)));
             }
         }
         catch (OperationCanceledException)
         {
-            LogLine("已取消。");
-            Finish(false, "制作已取消。");
+            LogLine(L.S("log_cancelled"));
+            Finish(false, () => L.S("result_cancelled"));
+        }
+        catch (LocalizedException lex)
+        {
+            Finish(false, () => L.S("result_failed_with_fmt", L.S(lex.Code, lex.Args)));
         }
         catch (Exception ex)
         {
-            Finish(false, "制作失败：" + ex.Message);
+            Finish(false, () => L.S("result_failed_with_fmt", ex.Message));
         }
+    }
+
+    /// <summary>编译错误列表 → 当前语言文本（Core 自产错误带键，makensis 输出保持原文）。</summary>
+    private static string FormatBuildErrors(BuildResult result)
+    {
+        var errors = result.Errors.Select(e =>
+            (e.Line is null ? "" : L.S("result_line_fmt", e.Line)) + (e.Code is null ? e.Message : L.S(e.Code, e.Args ?? [])));
+        var text = string.Join("\n", errors);
+        return text.Length == 0 ? L.S("result_makensis_crashed") : text;
     }
 
     private bool CanBuild() => !IsBuilding;
@@ -444,11 +522,12 @@ public partial class BuildPageViewModel : PageViewModel
     private void CloseResult()
     {
         DetachSampler();
+        _resultFactory = null;
         ResultSummary = null;
         OutputFilePath = null;
         HasOutputPath = false;
         Stage = BuildStage.Idle;
-        StatusText = "已就绪";
+        SetStatus(() => L.S("status_ready"));
     }
 
     /// <summary>打开制作产物所在文件夹并选中安装包（资源管理器）。</summary>
@@ -466,7 +545,7 @@ public partial class BuildPageViewModel : PageViewModel
 
     private bool CanOpenOutputFolder() => HasOutputPath;
 
-    private void Finish(bool success, string summary)
+    private void Finish(bool success, Func<string> summaryFactory)
     {
         Stage = BuildStage.Done;
         CurrentFileText = "";
@@ -474,8 +553,8 @@ public partial class BuildPageViewModel : PageViewModel
         {
             BuildPercent = 0;
         }
-        ResultSummary = summary;
-        StatusText = success ? "制作完成" : "制作失败";
+        SetResult(summaryFactory);
+        SetStatus(() => L.S(success ? "status_build_done" : "status_build_failed"));
         IsBuilding = false;
     }
 

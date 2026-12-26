@@ -6,10 +6,14 @@ public enum ValidationSeverity
     Warning,
 }
 
-/// <summary>一条校验结果。Field 用点号路径表示模型位置（如 "sources[0].path"），供 UI 定位到具体控件。</summary>
-public sealed record ValidationIssue(ValidationSeverity Severity, string Field, string Message)
+/// <summary>
+/// 一条校验结果。Field 用点号路径表示模型位置（如 "sources[0].path"），供 UI 定位到具体控件。
+/// Code 是本地化资源键（JSON 展平形式，如 "validator_name_required"），Args 对应文案中的 {0} {1}…；
+/// Core 不存具体文案——UI 层按当前语言渲染（GeneralPack 的 L.S）。
+/// </summary>
+public sealed record ValidationIssue(ValidationSeverity Severity, string Field, string Code, params object[] Args)
 {
-    public override string ToString() => $"{Severity switch { ValidationSeverity.Error => "错误", _ => "警告" }} [{Field}] {Message}";
+    public override string ToString() => $"{Severity} [{Field}] {Code}";
 }
 
 /// <summary>
@@ -25,35 +29,35 @@ public static class ProjectValidator
         // 基本信息
         if (string.IsNullOrWhiteSpace(project.Name))
         {
-            issues.Add(new(ValidationSeverity.Error, "name", "应用名称不能为空。"));
+            issues.Add(new(ValidationSeverity.Error, "name", "validator_name_required"));
         }
         else if (project.Name.AsSpan().IndexOfAny(InvalidNameChars) >= 0)
         {
-            issues.Add(new(ValidationSeverity.Error, "name", $"应用名称含非法字符：{InvalidNameCharsAsString}"));
+            issues.Add(new(ValidationSeverity.Error, "name", "validator_name_invalid_fmt", InvalidNameCharsAsString));
         }
         else if (project.Name.StartsWith('$'))
         {
             // NSIS 里 $ 是变量前缀，作为产物名与安装目录一部分都会出问题
-            issues.Add(new(ValidationSeverity.Error, "name", "应用名称不能以 $ 开头。"));
+            issues.Add(new(ValidationSeverity.Error, "name", "validator_name_dollar"));
         }
 
         if (string.IsNullOrWhiteSpace(project.Version))
         {
-            issues.Add(new(ValidationSeverity.Error, "version", "版本号不能为空。"));
+            issues.Add(new(ValidationSeverity.Error, "version", "validator_version_required"));
         }
         else if (!IsVersionLike(project.Version))
         {
-            issues.Add(new(ValidationSeverity.Error, "version", "版本号格式应为 x.y.z（数字与点组成，如 1.2.0）。"));
+            issues.Add(new(ValidationSeverity.Error, "version", "validator_version_format"));
         }
         if (string.IsNullOrWhiteSpace(project.Publisher))
         {
-            issues.Add(new(ValidationSeverity.Warning, "publisher", "未填写出版者，卸载注册表信息将不完整。"));
+            issues.Add(new(ValidationSeverity.Warning, "publisher", "validator_publisher_missing"));
         }
 
         // 源目录
         if (project.Sources.Count == 0)
         {
-            issues.Add(new(ValidationSeverity.Error, "sources", "至少需要添加一个安装源目录。"));
+            issues.Add(new(ValidationSeverity.Error, "sources", "validator_sources_required"));
         }
         for (var i = 0; i < project.Sources.Count; i++)
         {
@@ -61,16 +65,16 @@ public static class ProjectValidator
             var field = $"sources[{i}]";
             if (string.IsNullOrWhiteSpace(source.Path))
             {
-                issues.Add(new(ValidationSeverity.Error, field + ".path", "源目录路径不能为空。"));
+                issues.Add(new(ValidationSeverity.Error, field + ".path", "validator_source_path_required"));
                 continue;
             }
             if (!Directory.Exists(source.Path))
             {
-                issues.Add(new(ValidationSeverity.Error, field + ".path", $"源目录不存在：{source.Path}"));
+                issues.Add(new(ValidationSeverity.Error, field + ".path", "validator_source_not_found_fmt", source.Path));
             }
             if (!string.IsNullOrEmpty(source.TargetDir) && source.TargetDir.AsSpan().IndexOfAny(InvalidRelPathChars) >= 0)
             {
-                issues.Add(new(ValidationSeverity.Error, field + ".targetDir", $"目标子目录含非法字符（不能使用 : * ? \" < > |）：{source.TargetDir}"));
+                issues.Add(new(ValidationSeverity.Error, field + ".targetDir", "validator_target_invalid_fmt", source.TargetDir));
             }
         }
 
@@ -78,20 +82,20 @@ public static class ProjectValidator
         var install = project.Install;
         if (string.IsNullOrWhiteSpace(install.Dir))
         {
-            issues.Add(new(ValidationSeverity.Error, "install.dir", "安装目录不能为空。"));
+            issues.Add(new(ValidationSeverity.Error, "install.dir", "validator_dir_required"));
         }
         else if (install.Dir.Contains('"'))
         {
             // 目录会以 InstallDir "..." 内联进脚本，引号会破坏语句（$ 等按 NSIS 表达式原样输出，属合法用法）
-            issues.Add(new(ValidationSeverity.Error, "install.dir", "安装目录不能包含引号。"));
+            issues.Add(new(ValidationSeverity.Error, "install.dir", "validator_dir_quotes"));
         }
         if (install.Languages.Count == 0)
         {
-            issues.Add(new(ValidationSeverity.Error, "install.languages", "至少选择一种安装界面语言。"));
+            issues.Add(new(ValidationSeverity.Error, "install.languages", "validator_languages_required"));
         }
         if (!string.IsNullOrEmpty(install.LicenseFile) && !File.Exists(install.LicenseFile))
         {
-            issues.Add(new(ValidationSeverity.Error, "install.licenseFile", $"许可文件不存在：{install.LicenseFile}"));
+            issues.Add(new(ValidationSeverity.Error, "install.licenseFile", "validator_license_not_found_fmt", install.LicenseFile));
         }
 
         // 快捷方式
@@ -101,11 +105,27 @@ public static class ProjectValidator
         {
             if (string.IsNullOrWhiteSpace(shortcuts.MainExe))
             {
-                issues.Add(new(ValidationSeverity.Error, "shortcuts.mainExe", "使用快捷方式或装后运行时，必须指定主程序（相对安装目录的路径）。"));
+                issues.Add(new(ValidationSeverity.Error, "shortcuts.mainExe", "validator_main_exe_required"));
             }
             else if (shortcuts.MainExe.AsSpan().IndexOfAny(InvalidRelPathChars) >= 0)
             {
-                issues.Add(new(ValidationSeverity.Error, "shortcuts.mainExe", $"主程序路径含非法字符：{shortcuts.MainExe}"));
+                issues.Add(new(ValidationSeverity.Error, "shortcuts.mainExe", "validator_main_exe_invalid_fmt", shortcuts.MainExe));
+            }
+        }
+        if (!string.IsNullOrEmpty(shortcuts.Icon))
+        {
+            if (!File.Exists(shortcuts.Icon))
+            {
+                issues.Add(new(ValidationSeverity.Error, "shortcuts.icon", "validator_icon_not_found_fmt", shortcuts.Icon));
+            }
+            else if (!Path.GetExtension(shortcuts.Icon).Equals(".ico", StringComparison.OrdinalIgnoreCase))
+            {
+                issues.Add(new(ValidationSeverity.Error, "shortcuts.icon", "validator_icon_not_ico"));
+            }
+            if (!wantsShortcut || string.IsNullOrWhiteSpace(shortcuts.MainExe) || (!shortcuts.Desktop && !shortcuts.StartMenu))
+            {
+                // 图标只被快捷方式使用；此时不会创建任何快捷方式，设置将被静默忽略
+                issues.Add(new(ValidationSeverity.Warning, "shortcuts.icon", "validator_icon_ignored"));
             }
         }
 
@@ -113,35 +133,35 @@ public static class ProjectValidator
         var build = project.Build;
         if (string.IsNullOrWhiteSpace(build.OutputDir))
         {
-            issues.Add(new(ValidationSeverity.Error, "build.outputDir", "输出目录不能为空。"));
+            issues.Add(new(ValidationSeverity.Error, "build.outputDir", "validator_output_required"));
         }
         else
         {
             var root = Path.GetPathRoot(Path.GetFullPath(build.OutputDir));
             if (root is null || !Directory.Exists(root))
             {
-                issues.Add(new(ValidationSeverity.Error, "build.outputDir", $"输出目录所在磁盘不可用：{build.OutputDir}"));
+                issues.Add(new(ValidationSeverity.Error, "build.outputDir", "validator_output_drive_fmt", build.OutputDir));
             }
         }
         if (string.IsNullOrWhiteSpace(build.FileName))
         {
-            issues.Add(new(ValidationSeverity.Error, "build.fileName", "输出文件名不能为空。"));
+            issues.Add(new(ValidationSeverity.Error, "build.fileName", "validator_filename_required"));
         }
         else if (build.FileName.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            issues.Add(new(ValidationSeverity.Error, "build.fileName", "输出文件名包含路径分隔符或其它非法字符（请只填文件名，目录由输出目录决定）。"));
+            issues.Add(new(ValidationSeverity.Error, "build.fileName", "validator_filename_invalid"));
         }
         if (build.DictSizeMB is < 1 or > 256)
         {
-            issues.Add(new(ValidationSeverity.Error, "build.dictSizeMB", "LZMA 字典大小应在 1–256 MB 之间。"));
+            issues.Add(new(ValidationSeverity.Error, "build.dictSizeMB", "validator_dict_range"));
         }
         if (!string.IsNullOrEmpty(build.Icon) && !File.Exists(build.Icon))
         {
-            issues.Add(new(ValidationSeverity.Error, "build.icon", $"图标文件不存在：{build.Icon}"));
+            issues.Add(new(ValidationSeverity.Error, "build.icon", "validator_build_icon_not_found_fmt", build.Icon));
         }
         else if (!string.IsNullOrEmpty(build.Icon) && !Path.GetExtension(build.Icon).Equals(".ico", StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add(new(ValidationSeverity.Error, "build.icon", "图标必须是 .ico 文件。"));
+            issues.Add(new(ValidationSeverity.Error, "build.icon", "validator_build_icon_not_ico"));
         }
 
         // 多源目录的目标子目录冲突（两个源都映射到同一子目录会导致同名文件互相覆盖）
@@ -153,7 +173,7 @@ public static class ProjectValidator
             .ToList();
         foreach (var dir in targetDirs)
         {
-            issues.Add(new(ValidationSeverity.Error, "sources", $"多个源目录映射到同一目标子目录：{dir}"));
+            issues.Add(new(ValidationSeverity.Error, "sources", "validator_target_conflict_fmt", dir));
         }
 
         return issues;

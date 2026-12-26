@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Layout;
 using Avalonia.Styling;
+using GeneralPack.Localization;
 
 namespace GeneralPack.Views;
 
@@ -35,7 +36,7 @@ public class ScriptPreviewWindow : Window
 
     public ScriptPreviewWindow(string script)
     {
-        Title = "NSIS 脚本预览";
+        Title = L.S("dialog_preview_title");
         Width = 1268;
         Height = 820;
         CanResize = false;
@@ -85,7 +86,7 @@ public class ScriptPreviewWindow : Window
 
         var titleBlock = new TextBlock
         {
-            Text = "NSIS 脚本预览",
+            Text = L.S("dialog_preview_title"),
             FontSize = 22,
             FontWeight = FontWeight.Bold,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
@@ -137,8 +138,8 @@ public class ScriptPreviewWindow : Window
             Spacing = 10,
         };
         var closeFooter = Application.Current?.TryGetResource("GeneralPackSecondaryButton", null, out var secondaryTheme) == true
-            ? new Button { Theme = (ControlTheme)secondaryTheme, MinWidth = 110, Content = "关闭" }
-            : new Button { MinWidth = 110, Content = "关闭" };
+            ? new Button { Theme = (ControlTheme)secondaryTheme, MinWidth = 110, Content = L.S("common_close") }
+            : new Button { MinWidth = 110, Content = L.S("common_close") };
         closeFooter.Click += (_, _) => Close();
         footer.Children.Add(closeFooter);
         root.Children.Add(footer);

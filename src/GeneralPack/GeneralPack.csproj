@@ -5,6 +5,7 @@
         <RootNamespace>GeneralPack</RootNamespace>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Avalonia"/>
@@ -12,16 +13,20 @@
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="Irihi.Avalonia.Shared"/>
+        <PackageReference Include="Irihi.Lingua"/>
         <PackageReference Include="Irihi.Ursa"/>
         <PackageReference Include="Irihi.Ursa.Themes.Semi"/>
         <PackageReference Include="ScottPlot.Avalonia"/>
         <PackageReference Include="Semi.Avalonia"/>
     </ItemGroup>
     <ItemGroup>
-        <AvaloniaResource Include="Assets\app.ico"/>
+        <!-- ico 用 Content 拷贝分发（运行时 new WindowIcon(path) 加载）；AvaloniaResource 会破坏 XamlIl 预编译 -->
+        <Content Include="Assets\app.ico" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
     <ItemGroup>
-        <AvaloniaResource Include="Assets\app.ico"/>
+        <!-- Lingua source generator 读取的资源文件（编译期生成强类型 key，不参与部署） -->
+        <AdditionalFiles Include="Resources\Strings.json"/>
+        <AdditionalFiles Include="Resources\Strings.en.json"/>
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\GeneralPack.Core\GeneralPack.Core.csproj"/>

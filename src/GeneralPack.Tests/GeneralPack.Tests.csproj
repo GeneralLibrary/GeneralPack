@@ -9,5 +9,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\GeneralPack.Core\GeneralPack.Core.csproj"/>
+        <!-- VM 层本地化切换测试需要引用主工程（VM 不依赖 Dispatcher 的部分可无头测试） -->
+        <ProjectReference Include="..\GeneralPack\GeneralPack.csproj"/>
     </ItemGroup>
 </Project>

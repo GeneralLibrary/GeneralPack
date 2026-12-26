@@ -2,24 +2,25 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GeneralPack.ViewModels"
+             xmlns:lp="using:GeneralPack.Localization"
              x:DataType="vm:SettingsPageViewModel"
              Unloaded="OnUnloaded">
-    <!-- 设置页：页面头 + NSIS 工具链 / 默认输出 两张卡片 -->
+    <!-- 设置页：页面头 + NSIS 工具链 / 默认输出 / 常规（语言）三张卡片 -->
     <Grid MaxWidth="860" HorizontalAlignment="Left" RowDefinitions="Auto,*" RowSpacing="16">
         <StackPanel Spacing="4">
             <TextBlock Text="GENERALPACK" Classes="PageEyebrow" />
-            <TextBlock Text="设置" Classes="PageTitle" />
-            <TextBlock Text="NSIS 工具链路径与默认输出目录。修改在离开本页时自动保存。" Classes="PageDescription" />
+            <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.nav_settings}}" Classes="PageTitle" />
+            <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_desc}}" Classes="PageDescription" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="16" VerticalAlignment="Top">
             <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
                 <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
-                    <TextBlock Text="NSIS 工具链" Classes="SectionTitle" />
+                    <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_card_nsis}}" Classes="SectionTitle" />
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
-                        <TextBlock Text="makensis 路径" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
-                        <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding NsisPath}" PlaceholderText="留空 = 自动定位（程序目录 tools/nsis → PATH → 安装目录）" VerticalContentAlignment="Center" />
-                        <Button Grid.Column="2" Content="检测" Theme="{StaticResource GeneralPackSecondaryCompactButton}" Command="{Binding DetectCommand}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_label_makensis}}" Width="{DynamicResource GeneralPackFormLabelWidth}" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                        <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding NsisPath}" PlaceholderText="{Translate {x:Static lp:LanguageManager+Keys.settings_ph_makensis}}" VerticalContentAlignment="Center" />
+                        <Button Grid.Column="2" Content="{Translate {x:Static lp:LanguageManager+Keys.common_detect}}" Theme="{StaticResource GeneralPackSecondaryCompactButton}" Command="{Binding DetectCommand}" VerticalAlignment="Center" />
                     </Grid>
                     <Border Theme="{StaticResource GeneralPackChip}" Padding="12,8" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -35,10 +36,25 @@
 
             <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
                 <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
-                    <TextBlock Text="默认输出" Classes="SectionTitle" />
+                    <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_card_output}}" Classes="SectionTitle" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
-                        <TextBlock Text="输出目录" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                        <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_label_output}}" Width="{DynamicResource GeneralPackFormLabelWidth}" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
                         <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding DefaultOutputDir}" VerticalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 常规：界面语言（切换即时生效并保存） -->
+            <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                    <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_card_general}}" Classes="SectionTitle" />
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                        <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.settings_label_language}}" Width="{DynamicResource GeneralPackFormLabelWidth}" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex}" MinWidth="200" VerticalAlignment="Center">
+                            <ComboBoxItem Content="{Translate {x:Static lp:LanguageManager+Keys.settings_lang_auto}}" />
+                            <ComboBoxItem Content="{Translate {x:Static lp:LanguageManager+Keys.settings_lang_zh}}" />
+                            <ComboBoxItem Content="{Translate {x:Static lp:LanguageManager+Keys.settings_lang_en}}" />
+                        </ComboBox>
                     </Grid>
                 </StackPanel>
             </Border>

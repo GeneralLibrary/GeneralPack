@@ -100,9 +100,10 @@ public class SourceScannerTests
         dir.CreateFile(@"one\a.txt");
         dir.CreateFile(@"two\a.txt");
 
-        Assert.Throws<InvalidOperationException>(() => SourceScanner.Scan([
+        var ex = Assert.Throws<GeneralPack.Core.LocalizedException>(() => SourceScanner.Scan([
             new SourceFolder { Path = System.IO.Path.Combine(dir.Path, "one"), TargetDir = "same" },
             new SourceFolder { Path = System.IO.Path.Combine(dir.Path, "two"), TargetDir = "same" },
         ]));
+        Assert.Equal("core_conflict_fmt", ex.Code);
     }
 }

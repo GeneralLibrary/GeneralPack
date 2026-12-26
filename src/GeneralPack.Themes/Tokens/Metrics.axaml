@@ -41,6 +41,8 @@
     <x:Double x:Key="GeneralPackFormFieldHeight">46</x:Double>
     <x:Double x:Key="GeneralPackFormRowSpacing">18</x:Double>
     <x:Double x:Key="GeneralPackFormColumnSpacing">15</x:Double>
+    <!-- 表单标签列定宽：按最长的英文标签（Compressor / Install dir / makensis path ≈95px）留余量 -->
+    <x:Double x:Key="GeneralPackFormLabelWidth">120</x:Double>
     <x:Double x:Key="GeneralPackActionSpacing">10</x:Double>
     <x:Double x:Key="GeneralPackDialogHeaderHeight">84</x:Double>
     <x:Double x:Key="GeneralPackDialogCloseSize">36</x:Double>

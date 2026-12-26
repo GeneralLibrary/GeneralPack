@@ -7,7 +7,11 @@ namespace GeneralPack.Core.Build;
 /// <summary>实时进度：已压缩字节 / 总字节（SourceScanner 的 TotalBytes 为分母）。非 solid 模式下可靠。</summary>
 public sealed record BuildProgress(long CompressedBytes, long TotalBytes, double Percent, string? CurrentFile);
 
-public sealed record BuildErrorEntry(int? Line, string Message);
+/// <summary>
+/// 一条编译错误。Message 为原始文本；Core 自产的错误（非 makensis 输出）填 Code+Args，
+/// 由 UI 按当前语言渲染——Message 保持原样便于日志排查。
+/// </summary>
+public sealed record BuildErrorEntry(int? Line, string Message, string? Code = null, object[]? Args = null);
 
 /// <summary>一次编译的最终结果。</summary>
 public sealed record BuildResult(
@@ -128,7 +132,7 @@ public sealed class BuildRunner
         var success = exitCode == 0;
         if (!success && errors.Count == 0)
         {
-            errors.Add(new BuildErrorEntry(null, $"makensis 以退出码 {exitCode} 结束（详见日志）。"));
+            errors.Add(new BuildErrorEntry(null, $"makensis exited with code {exitCode}.", "core_exit_code_fmt", [exitCode]));
         }
         return new BuildResult(
             exitCode,
@@ -172,7 +176,9 @@ public sealed class BuildRunner
                     onTerminal(@event);
                     break;
                 case MakensisEventKind.Error:
-                    errors.Add(new BuildErrorEntry(@event.Line, @event.Text ?? "未知错误"));
+                    errors.Add(@event.Text is null
+                        ? new BuildErrorEntry(@event.Line, "unknown error", "core_unknown_error")
+                        : new BuildErrorEntry(@event.Line, @event.Text));
                     break;
                 case MakensisEventKind.Warning:
                     warnings.Add(@event.Text ?? line);
@@ -196,7 +202,9 @@ public sealed class BuildRunner
                 var @event = MakensisOutputParser.ParseLine(line);
                 if (@event is { Kind: MakensisEventKind.Error })
                 {
-                    errors.Add(new BuildErrorEntry(@event.Line, @event.Text ?? "未知错误"));
+                    errors.Add(@event.Text is null
+                        ? new BuildErrorEntry(@event.Line, "unknown error", "core_unknown_error")
+                        : new BuildErrorEntry(@event.Line, @event.Text));
                 }
             }
         }

@@ -2,27 +2,28 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GeneralPack.ViewModels"
+             xmlns:lp="using:GeneralPack.Localization"
              x:DataType="vm:ProjectsPageViewModel">
     <!-- 项目页：页面头（眉题/标题/说明）+ 操作按钮 + 最近项目卡片 -->
     <Grid MaxWidth="860" HorizontalAlignment="Left" RowDefinitions="Auto,Auto,*" RowSpacing="16">
         <StackPanel Spacing="4">
             <TextBlock Text="GENERALPACK" Classes="PageEyebrow" />
-            <TextBlock Text="项目" Classes="PageTitle" />
-            <TextBlock Text="管理安装包项目：新建、打开最近编辑的项目。" Classes="PageDescription" />
+            <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.nav_projects}}" Classes="PageTitle" />
+            <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.projects_desc}}" Classes="PageDescription" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
-            <Button x:Name="NewButton" Content="新建项目" Theme="{StaticResource GeneralPackPrimaryButton}" Click="OnNewClick" />
-            <Button x:Name="OpenButton" Content="打开项目" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnOpenClick" />
+            <Button x:Name="NewButton" Content="{Translate {x:Static lp:LanguageManager+Keys.common_new_project}}" Theme="{StaticResource GeneralPackPrimaryButton}" Click="OnNewClick" />
+            <Button x:Name="OpenButton" Content="{Translate {x:Static lp:LanguageManager+Keys.common_open_project}}" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnOpenClick" />
         </StackPanel>
 
         <Border Grid.Row="2" Theme="{StaticResource GeneralPackCard}"
                 Padding="{DynamicResource GeneralPackContentPadding}"
                 VerticalAlignment="Top">
             <StackPanel Spacing="12">
-                <TextBlock Text="最近项目" Classes="SectionCaption" />
+                <TextBlock Text="{Translate {x:Static lp:LanguageManager+Keys.projects_recent}}" Classes="SectionCaption" />
                 <TextBlock IsVisible="{Binding HasRecent, Converter={x:Static BoolConverters.Not}}"
-                           Text="暂无最近项目，点击「新建项目」开始。" Classes="PageDescription" />
+                           Text="{Translate {x:Static lp:LanguageManager+Keys.projects_empty}}" Classes="PageDescription" />
                 <ItemsControl ItemsSource="{Binding RecentProjects}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -50,8 +51,8 @@
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                        <Button Content="打开" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnOpenPathClick" />
-                                        <Button Content="移除" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnForgetClick" />
+                                        <Button Content="{Translate {x:Static lp:LanguageManager+Keys.common_open}}" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnOpenPathClick" />
+                                        <Button Content="{Translate {x:Static lp:LanguageManager+Keys.common_remove}}" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnForgetClick" />
                                     </StackPanel>
                                 </Grid>
                             </Border>

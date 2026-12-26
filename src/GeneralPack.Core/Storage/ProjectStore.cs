@@ -33,7 +33,7 @@ public static class ProjectStore
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var json = File.ReadAllText(path);
         var project = JsonSerializer.Deserialize<InstallerProject>(json, Options)
-                      ?? throw new InvalidDataException($"项目文件为空或格式不正确：{path}");
+                      ?? throw new LocalizedException("core_invalid_project_fmt", path);
         // 反序列化可能留下 null 集合（显式 null 字段），统一恢复为空集合，避免使用方到处判空
         project.Sources ??= [];
         project.Install ??= new InstallOptions();

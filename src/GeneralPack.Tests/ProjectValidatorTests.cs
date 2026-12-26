@@ -92,7 +92,7 @@ public class ProjectValidatorTests
         project.Sources.Add(new SourceFolder { Path = Path.Combine(dir.Path, "other"), TargetDir = "bin" });
         project.Sources.Add(new SourceFolder { Path = Path.Combine(dir.Path, "another"), TargetDir = "BIN" });
         var issues = ProjectValidator.Validate(project);
-        Assert.Contains(issues, i => i.Field == "sources" && i.Message.Contains("同一目标子目录"));
+        Assert.Contains(issues, i => i.Code == "validator_target_conflict_fmt");
     }
 
     [Fact]
@@ -103,6 +103,41 @@ public class ProjectValidatorTests
         project.Shortcuts.MainExe = null;
         var issues = ProjectValidator.Validate(project);
         Assert.Contains(issues, i => i.Field == "shortcuts.mainExe" && i.Severity == ValidationSeverity.Error);
+    }
+
+    [Fact]
+    public void Missing_shortcut_icon_is_error()
+    {
+        using var dir = new TempDir();
+        var project = ValidProject(dir);
+        project.Shortcuts.Icon = Path.Combine(dir.Path, "no-such.ico");
+        var issues = ProjectValidator.Validate(project);
+        Assert.Contains(issues, i => i.Field == "shortcuts.icon" && i.Severity == ValidationSeverity.Error);
+    }
+
+    [Fact]
+    public void Non_ico_shortcut_icon_is_error()
+    {
+        using var dir = new TempDir();
+        var project = ValidProject(dir);
+        project.Shortcuts.Icon = dir.CreateFile("icon.png");
+        var issues = ProjectValidator.Validate(project);
+        Assert.Contains(issues, i => i.Field == "shortcuts.icon" && i.Code == "validator_icon_not_ico");
+    }
+
+    [Fact]
+    public void Shortcut_icon_without_any_shortcut_is_warning()
+    {
+        using var dir = new TempDir();
+        var project = ValidProject(dir);
+        project.Shortcuts.Icon = Path.Combine(dir.Path, "icon.ico");
+        dir.CreateFile("icon.ico"); // 存在但只有图标、没有任何快捷方式目标
+        project.Shortcuts.MainExe = null;
+        project.Shortcuts.Desktop = false;
+        project.Shortcuts.StartMenu = false;
+        var issues = ProjectValidator.Validate(project);
+        Assert.DoesNotContain(issues, i => i.Severity == ValidationSeverity.Error && i.Field == "shortcuts.icon");
+        Assert.Contains(issues, i => i.Field == "shortcuts.icon" && i.Severity == ValidationSeverity.Warning);
     }
 
     [Fact]

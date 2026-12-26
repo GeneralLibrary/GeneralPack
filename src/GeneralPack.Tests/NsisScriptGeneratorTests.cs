@@ -78,10 +78,23 @@ public class NsisScriptGeneratorTests
         Assert.Contains("File \"/oname=MyApp.exe\" \"D:\\publish\\MyApp.exe\"", script);
         Assert.Contains("SetOutPath \"$INSTDIR\\plugins\"", script);
         Assert.Contains("File \"/oname=a.dll\" \"D:\\publish\\plugins\\a.dll\"", script);
-        // 快捷方式与注册表
+        // 快捷方式与注册表（覆盖安装：InstallDirRegKey 沿用旧目录，InstallLocation 写回）
+        Assert.Contains("InstallDirRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MyApp\" \"InstallLocation\"", script);
+        Assert.Contains("WriteRegStr HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MyApp\" \"InstallLocation\" \"$INSTDIR\"", script);
         Assert.Contains("CreateShortcut \"$DESKTOP\\${APPNAME}.lnk\"", script);
         Assert.Contains("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MyApp", script);
         Assert.Contains("EstimatedSize", script);
+        // 装后运行：Finish 页启动勾选
+        Assert.Contains("!define MUI_FINISHPAGE_RUN \"$INSTDIR\\MyApp.exe\"", script);
+        // 向导快捷方式选项页（默认勾选，用户可取消）
+        Assert.Contains("Page custom GPShortcutsPageCreate GPShortcutsPageLeave", script);
+        Assert.Contains("Function GPShortcutsPageCreate", script);
+        Assert.Contains("${NSD_CreateCheckbox} 0 0u 100% 12u \"$(GPDesktopShortcut)\"", script);
+        Assert.Contains("${NSD_CreateCheckbox} 0 20u 100% 12u \"$(GPStartMenuShortcut)\"", script);
+        Assert.Contains("LangString GPShortcutsTitle ${LANG_SIMPCHINESE} \"快捷方式\"", script);
+        Assert.Contains("LangString GPShortcutsTitle ${LANG_ENGLISH} \"Shortcuts\"", script);
+        Assert.Contains("StrCpy $GPDesktopShortcutState 1", script);
+        Assert.Contains("${If} $GPDesktopShortcutState == 1", script);
         // 卸载段逐文件删除 + 目录倒序
         Assert.Contains("Delete \"$INSTDIR\\plugins\\a.dll\"", script);
         Assert.Contains("RMDir \"$INSTDIR\\plugins\"", script);
@@ -107,6 +120,7 @@ public class NsisScriptGeneratorTests
         var script = NsisScriptGenerator.Generate(project, scan, @"D:\out\setup.exe", null, null);
         Assert.Contains("RequestExecutionLevel user", script);
         Assert.Contains("InstallDir \"$LOCALAPPDATA\\MyApp\"", script);
+        Assert.Contains("InstallDirRegKey HKCU \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MyApp\" \"InstallLocation\"", script);
         Assert.Contains("DeleteRegKey HKCU", script);
     }
 
@@ -117,6 +131,32 @@ public class NsisScriptGeneratorTests
         var script = NsisScriptGenerator.Generate(project, scan, @"D:\out\setup.exe", @"D:\assets\lic.rtf", @"D:\assets\app.ico");
         Assert.Contains("!insertmacro MUI_PAGE_LICENSE \"D:\\assets\\lic.rtf\"", script);
         Assert.Contains("!define MUI_ICON \"D:\\assets\\app.ico\"", script);
+    }
+
+    [Fact]
+    public void Shortcut_icon_is_released_and_referenced()
+    {
+        var (project, scan) = BuildSample();
+        project.Shortcuts.Icon = @"D:\assets\sc.ico";
+        var script = NsisScriptGenerator.Generate(project, scan, @"D:\out\setup.exe", null, null);
+        Assert.Contains("File \"/oname=$TEMP\\gpack-shortcut-icon.ico\" \"D:\\assets\\sc.ico\"", script);
+        Assert.Contains(
+            "CreateShortcut \"$DESKTOP\\${APPNAME}.lnk\" \"$INSTDIR\\MyApp.exe\" \"\" \"$TEMP\\gpack-shortcut-icon.ico\" 0",
+            script);
+    }
+
+    [Fact]
+    public void No_wizard_page_when_shortcuts_disabled()
+    {
+        var (project, scan) = BuildSample();
+        project.Shortcuts.Desktop = false;
+        project.Shortcuts.StartMenu = false;
+        var script = NsisScriptGenerator.Generate(project, scan, @"D:\out\setup.exe", null, null);
+        Assert.DoesNotContain("Page custom", script);
+        Assert.DoesNotContain("GPShortcutsPageCreate", script);
+        Assert.DoesNotContain("${If}", script);
+        Assert.DoesNotContain("CreateShortcut", script);
+        Assert.DoesNotContain("nsDialogs", script);
     }
 
     [Fact]

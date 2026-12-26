@@ -1,12 +1,37 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GeneralPack.Core.Storage;
+using GeneralPack.Localization;
 
 namespace GeneralPack.ViewModels;
 
-/// <summary>导航页基类：标题 + 图标枚举名。</summary>
+/// <summary>导航页基类：标题（按当前语言本地化）。</summary>
 public abstract class PageViewModel : ObservableObject
 {
-    public abstract string Title { get; }
+    public string Title { get; private set; } = "";
+
+    /// <summary>设置本地化标题：立即取当前语言值，并在语言切换时自动刷新（BehaviorSubject 推送）。</summary>
+    protected void SetTitleKey(string key)
+    {
+        Title = L.S(key);
+        OnPropertyChanged(nameof(Title));
+        LanguageManager.Instance.GetObservable(key).Subscribe(new TitleObserver(this));
+    }
+
+    private sealed class TitleObserver(PageViewModel owner) : IObserver<string?>
+    {
+        public void OnNext(string? value)
+        {
+            if (value is not null)
+            {
+                owner.Title = value;
+                owner.OnPropertyChanged(nameof(Title));
+            }
+        }
+
+        public void OnError(Exception error) { }
+
+        public void OnCompleted() { }
+    }
 }
 
 public partial class MainWindowViewModel : ObservableObject

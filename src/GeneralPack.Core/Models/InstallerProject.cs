@@ -65,9 +65,12 @@ public sealed class ShortcutOptions
 {
     /// <summary>快捷方式指向的可执行文件（相对安装根目录），如 "MyApp.exe"。</summary>
     public string? MainExe { get; set; }
+    /// <summary>是否提供对应快捷方式选项：true 时安装向导选项页显示该项且默认勾选（用户可取消），false 则完全不出现。</summary>
     public bool Desktop { get; set; } = true;
     public bool StartMenu { get; set; } = true;
-    /// <summary>装完后运行的可执行文件（相对安装根目录）；null 表示不运行。</summary>
+    /// <summary>快捷方式显示的图标 .ico 文件路径；null 时用主程序自身图标。打包时嵌入安装包并释放到临时目录。</summary>
+    public string? Icon { get; set; }
+    /// <summary>装完后运行的可执行文件（相对安装根目录）；null 表示不运行（完成页无启动勾选）。</summary>
     public string? RunAfter { get; set; }
 }
 

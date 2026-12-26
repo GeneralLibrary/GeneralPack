@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using GeneralPack.Localization;
 using GeneralPack.ViewModels;
 
 namespace GeneralPack.Views;
@@ -79,10 +80,10 @@ public partial class BuildView : UserControl
         }
         var options = new FilePickerSaveOptions
         {
-            Title = "保存安装包项目",
-            SuggestedFileName = ViewModel.ProjectName is { Length: > 0 } n ? n : "新项目",
+            Title = L.S("dialog_save_title"),
+            SuggestedFileName = ViewModel.ProjectName is { Length: > 0 } n ? n : L.S("dialog_fallback_name"),
             DefaultExtension = ".gpack",
-            FileTypeChoices = [new FilePickerFileType("GeneralPack 项目") { Patterns = ["*.gpack"] }],
+            FileTypeChoices = [new FilePickerFileType(L.S("dialog_type_project")) { Patterns = ["*.gpack"] }],
         };
         var file = await storage.SaveFilePickerAsync(options);
         if (file?.Path.LocalPath is { Length: > 0 } path)
@@ -100,7 +101,7 @@ public partial class BuildView : UserControl
         }
         var files = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "选择安装源目录",
+            Title = L.S("dialog_pick_source"),
             AllowMultiple = false,
         });
         if (files.Count > 0)
@@ -118,12 +119,50 @@ public partial class BuildView : UserControl
         }
         var files = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "选择输出目录",
+            Title = L.S("dialog_pick_output"),
             AllowMultiple = false,
         });
         if (files.Count > 0)
         {
             ViewModel.Project.Build.OutputDir = files[0].Path.LocalPath;
+        }
+    }
+
+    private async void OnPickLicenseClick(object? sender, RoutedEventArgs e)
+    {
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storage is null)
+        {
+            return;
+        }
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = L.S("dialog_pick_license"),
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(L.S("dialog_type_license")) { Patterns = ["*.txt", "*.rtf"] }],
+        });
+        if (files.Count > 0)
+        {
+            ViewModel.Project.Install.LicenseFile = files[0].Path.LocalPath;
+        }
+    }
+
+    private async void OnPickShortcutIconClick(object? sender, RoutedEventArgs e)
+    {
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storage is null)
+        {
+            return;
+        }
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = L.S("dialog_pick_icon"),
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(L.S("dialog_type_icon")) { Patterns = ["*.ico"] }],
+        });
+        if (files.Count > 0)
+        {
+            ViewModel.Project.Shortcuts.Icon = files[0].Path.LocalPath;
         }
     }
 

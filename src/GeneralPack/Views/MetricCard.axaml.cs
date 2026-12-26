@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using ScottPlot;
 
@@ -22,11 +23,14 @@ public partial class MetricCard : UserControl
         Plot.Plot.Axes.Color(new("#99A2B3"));
     }
 
-    /// <summary>标题（构建后设置，XAML 里用 Title 属性）。</summary>
-    public string Title
+    /// <summary>标题（StyledProperty 以支持 {Translate} 本地化绑定；变化时写进内部 TextBlock）。</summary>
+    public static readonly StyledProperty<string?> TitleProperty =
+        AvaloniaProperty.Register<MetricCard, string?>(nameof(Title));
+
+    public string? Title
     {
-        get => TitleText.Text ?? "";
-        set => TitleText.Text = value;
+        get => GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
     }
 
     /// <summary>实时值文本（由宿主绑定或直接赋值）。</summary>
@@ -34,6 +38,16 @@ public partial class MetricCard : UserControl
     {
         get => ValueText.Text ?? "";
         set => ValueText.Text = value;
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == TitleProperty)
+        {
+            TitleText.Text = e.GetNewValue<string?>();
+        }
     }
 
     /// <summary>曲线颜色（"#RRGGBB"）。</summary>
