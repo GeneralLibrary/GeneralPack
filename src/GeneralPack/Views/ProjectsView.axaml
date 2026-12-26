@@ -1,0 +1,64 @@
+<UserControl x:Class="GeneralPack.Views.ProjectsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GeneralPack.ViewModels"
+             x:DataType="vm:ProjectsPageViewModel">
+    <!-- 项目页：页面头（眉题/标题/说明）+ 操作按钮 + 最近项目卡片 -->
+    <Grid MaxWidth="860" HorizontalAlignment="Left" RowDefinitions="Auto,Auto,*" RowSpacing="16">
+        <StackPanel Spacing="4">
+            <TextBlock Text="GENERALPACK" Classes="PageEyebrow" />
+            <TextBlock Text="项目" Classes="PageTitle" />
+            <TextBlock Text="管理安装包项目：新建、打开最近编辑的项目。" Classes="PageDescription" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+            <Button x:Name="NewButton" Content="新建项目" Theme="{StaticResource GeneralPackPrimaryButton}" Click="OnNewClick" />
+            <Button x:Name="OpenButton" Content="打开项目" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnOpenClick" />
+        </StackPanel>
+
+        <Border Grid.Row="2" Theme="{StaticResource GeneralPackCard}"
+                Padding="{DynamicResource GeneralPackContentPadding}"
+                VerticalAlignment="Top">
+            <StackPanel Spacing="12">
+                <TextBlock Text="最近项目" Classes="SectionCaption" />
+                <TextBlock IsVisible="{Binding HasRecent, Converter={x:Static BoolConverters.Not}}"
+                           Text="暂无最近项目，点击「新建项目」开始。" Classes="PageDescription" />
+                <ItemsControl ItemsSource="{Binding RecentProjects}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Theme="{StaticResource GeneralPackChip}" Padding="14,10"
+                                    DoubleTapped="OnRowDoubleTapped" Cursor="Hand">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <Border Width="28" Height="28"
+                                                CornerRadius="{DynamicResource GeneralPackRadiusSmall}"
+                                                Background="{DynamicResource GeneralPackColorSurface}"
+                                                VerticalAlignment="Center">
+                                            <Path Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource GeneralPackColorTextTertiary}"
+                                                  StrokeThickness="1.5" StrokeJoin="Round"
+                                                  Data="M3.5,6.5 H10 L12,8.5 H20.5 V17.5 H3.5 Z" />
+                                        </Border>
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource GeneralPackColorText}"
+                                                   FontSize="{DynamicResource GeneralPackFontSizeBody}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                        <Button Content="打开" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnOpenPathClick" />
+                                        <Button Content="移除" Theme="{StaticResource GeneralPackSecondaryCompactButton}" MinWidth="64" Click="OnForgetClick" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

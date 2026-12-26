@@ -1,0 +1,65 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+      文字角色类（docs/UI设计规范.md §3.4）：视图按「这段文字是什么」选类，
+      不直接声明字号+颜色组合。用法：<TextBlock Classes="PageTitle" Text="…" />
+    -->
+
+    <!-- 页头眉题：大写英文小字 -->
+    <Style Selector="TextBlock.PageEyebrow">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeMicro}" />
+        <Setter Property="FontWeight" Value="{DynamicResource GeneralPackFontWeightMedium}" />
+        <Setter Property="LetterSpacing" Value="{DynamicResource GeneralPackLetterSpacingEyebrow}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextTertiary}" />
+    </Style>
+
+    <!-- 页面标题 -->
+    <Style Selector="TextBlock.PageTitle">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeHeadline}" />
+        <Setter Property="FontWeight" Value="{DynamicResource GeneralPackFontWeightBold}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorText}" />
+    </Style>
+
+    <!-- 页头说明 -->
+    <Style Selector="TextBlock.PageDescription">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextTertiary}" />
+    </Style>
+
+    <!-- 卡片标题 -->
+    <Style Selector="TextBlock.SectionTitle">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeSubtitle}" />
+        <Setter Property="FontWeight" Value="{DynamicResource GeneralPackFontWeightBold}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorText}" />
+    </Style>
+
+    <!-- 栏目小标题 -->
+    <Style Selector="TextBlock.SectionCaption">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeMicro}" />
+        <Setter Property="FontWeight" Value="{DynamicResource GeneralPackFontWeightMedium}" />
+        <Setter Property="LetterSpacing" Value="{DynamicResource GeneralPackLetterSpacingCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextTertiary}" />
+    </Style>
+
+    <!-- 数值组：标签 / 大数值 / 单位（曲线卡与统计片用） -->
+    <Style Selector="TextBlock.MetricLabel">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextTertiary}" />
+    </Style>
+    <Style Selector="TextBlock.MetricValue">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeDisplay}" />
+        <Setter Property="FontWeight" Value="{DynamicResource GeneralPackFontWeightBold}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorText}" />
+    </Style>
+    <Style Selector="TextBlock.MetricUnit">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextQuaternary}" />
+    </Style>
+
+    <!-- 页脚注记 -->
+    <Style Selector="TextBlock.FooterNote">
+        <Setter Property="FontSize" Value="{DynamicResource GeneralPackFontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextMuted}" />
+    </Style>
+</Styles>

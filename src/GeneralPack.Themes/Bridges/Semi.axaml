@@ -1,0 +1,146 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:semi="https://irihi.tech/semi">
+
+    <!--
+      换肤桥接（Semi 12.2.0 / Ursa.Themes.Semi 2.3.2，2026-12-26 源码统计生成）：
+      1) palette 对象键覆盖——模板中 DynamicResource {x:Static semi:PaletteKeys.ColorPrimary}
+         的直接引用跟随本库主色；
+      2) 控件级字符串键重定义——Semi 字典内的别名条目会固化值快照，外层覆盖 palette 到不了它们，
+         必须逐键重定义（沿别名链解析到 palette 主色族的字符串键，共 82 条）。
+      升级 Semi/Ursa 后用 tools/gen-bridge.py 重新生成。
+    -->
+
+    <!-- ========== palette 主色族（对象键）========== -->
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimary}" Color="{StaticResource GeneralPackColorPrimary}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryPointerover}" Color="{StaticResource GeneralPackColorPrimaryHover}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryActive}" Color="{StaticResource GeneralPackColorPrimaryPressed}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryDisabled}" Color="{StaticResource GeneralPackColorPrimaryTintPressed}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLight}" Color="{StaticResource GeneralPackColorPrimaryTint}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLightPointerover}" Color="{StaticResource GeneralPackColorPrimaryTintHover}" />
+    <SolidColorBrush x:Key="{x:Static semi:PaletteKeys.ColorPrimaryLightActive}" Color="{StaticResource GeneralPackColorPrimaryTintPressed}" />
+
+    <!-- ========== 控件级字符串键（沿别名链到主色族）========== -->
+
+    <!-- Light/AdornerLayer.axaml -->
+    <StaticResource x:Key="AdornerLayerBorderBrush" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+
+    <!-- Light/Button.axaml -->
+    <StaticResource x:Key="ButtonDefaultPrimaryForeground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ButtonSolidPrimaryBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ButtonSolidPrimaryPointeroverBackground" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="ButtonSolidPrimaryPressedBackground" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="ButtonSolidPrimaryBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ButtonSolidPrimaryPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="ButtonSolidPrimaryPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="ButtonInputInnerPointeroverForeground" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="ButtonInputInnerPressedForeground" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/Calendar.axaml -->
+    <StaticResource x:Key="CalendarItemCalendarButtonSelectedBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CalendarItemCalendarDayButtonSelectedBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CalendarItemCalendarDayButtonTodayForeground" ResourceKey="GeneralPackColorPrimary" />
+
+    <!-- Light/CalendarDatePicker.axaml -->
+    <StaticResource x:Key="CalendarDatePickerFocusBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CalendarDatePickerBorderedPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+
+    <!-- Light/CheckBox.axaml -->
+    <StaticResource x:Key="CheckBoxPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CheckBoxPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="CheckBoxCheckedDefaultBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CheckBoxCheckedDefaultBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CheckBoxCheckedPointeroverBackground" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="CheckBoxCheckedPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="CheckBoxCheckedPressedBackground" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="CheckBoxCheckedPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="CheckBoxCheckedDisabledBackground" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="CheckBoxCheckedDisabledBorderBrush" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="CheckBoxCardCheckedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="CheckBoxCardCheckedBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CheckBoxCardCheckedDisabledBorderBrush" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="CheckBoxCardCheckedPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="CheckBoxCardCheckedPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/ComboBox.axaml -->
+    <StaticResource x:Key="ComboBoxSelectorFocusBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ComboBoxSelectorPressedBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ComboBoxItemSelectedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="ComboBoxItemSelectedPointeroverBackground" ResourceKey="GeneralPackColorPrimaryTintHover" />
+    <StaticResource x:Key="ComboBoxSelectorBorderedPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="ComboBoxSelectorBorderedFocusBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="ComboBoxSelectorBorderedPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/CommandBar.axaml -->
+    <StaticResource x:Key="CommandBarToggleButtonCheckedForeground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="CommandBarToggleButtonCheckedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="CommandBarToggleButtonCheckedPointeroverBackground" ResourceKey="GeneralPackColorPrimaryTintHover" />
+    <StaticResource x:Key="CommandBarToggleButtonCheckedPressedBackground" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="CommandBarToggleButtonCheckedDisabledForeground" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+
+    <!-- Light/GlyphButton.axaml -->
+    <StaticResource x:Key="GlyphButtonPointeroverForeground" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="GlyphButtonPressedForeground" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/GridSplitter.axaml -->
+    <StaticResource x:Key="GridSplitterPreviewBackground" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+
+    <!-- Light/ListBox.axaml -->
+    <StaticResource x:Key="ListBoxItemSelectedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="ListBoxItemSelectedPointeroverBackground" ResourceKey="GeneralPackColorPrimaryTintHover" />
+
+    <!-- Light/ProgressBar.axaml -->
+    <StaticResource x:Key="ProgressBarIndicatorBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="ProgressBarPrimaryForeground" ResourceKey="GeneralPackColorPrimary" />
+
+    <!-- Light/RadioButton.axaml -->
+    <StaticResource x:Key="RadioButtonUncheckIconPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="RadioButtonUncheckIconPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="RadioButtonCheckIconDefaultBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="RadioButtonCheckIconPointeroverBackground" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="RadioButtonCheckIconPressedBackground" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="RadioButtonCheckIconDisabledBackground" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="RadioButtonCheckIconDefaultBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="RadioButtonCheckIconPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="RadioButtonCheckIconPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+    <StaticResource x:Key="RadioButtonCheckIconDisabledBorderBrush" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+    <StaticResource x:Key="RadioButtonButtonCheckedForeground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="RadioButtonCardCheckedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="RadioButtonCardCheckDefaultBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="RadioButtonCardCheckPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="RadioButtonCardCheckPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/RefreshContainer.axaml -->
+    <StaticResource x:Key="RefreshVisualizerIconForeground" ResourceKey="GeneralPackColorPrimary" />
+
+    <!-- Light/Slider.axaml -->
+    <StaticResource x:Key="SliderTrackForeground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="SliderThumbBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="SliderThumbPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+    <StaticResource x:Key="SliderThumbPressedBorderBrush" ResourceKey="GeneralPackColorPrimaryPressed" />
+
+    <!-- Light/TabItem.axaml -->
+    <StaticResource x:Key="TabItemLinePipeSelectedBackground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="TabItemLineHeaderSelectedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="TabItemButtonHeaderSelectedForeground" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="TabItemButtonHeaderSelectedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="TabItemIconSelectedForeground" ResourceKey="GeneralPackColorPrimary" />
+
+    <!-- Light/TableView.axaml -->
+    <StaticResource x:Key="TableViewRowBackgroundSelected" ResourceKey="GeneralPackColorPrimaryTint" />
+    <StaticResource x:Key="TableViewRowBackgroundSelectedPointerover" ResourceKey="GeneralPackColorPrimaryTintHover" />
+    <StaticResource x:Key="TableViewRowBackgroundSelectedPressed" ResourceKey="GeneralPackColorPrimaryTintPressed" />
+
+    <!-- Light/TextBlock.axaml -->
+    <StaticResource x:Key="TextBlockMarkBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+
+    <!-- Light/TextBox.axaml -->
+    <StaticResource x:Key="TextBoxFocusBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+    <StaticResource x:Key="TextBoxBorderedPointeroverBorderBrush" ResourceKey="GeneralPackColorPrimaryHover" />
+
+    <!-- Light/ToggleButton.axaml -->
+    <StaticResource x:Key="ToggleButtonPrimaryIndeterminateBorderBrush" ResourceKey="GeneralPackColorPrimary" />
+
+    <!-- Light/TreeView.axaml -->
+    <StaticResource x:Key="TreeViewItemSelectedBackground" ResourceKey="GeneralPackColorPrimaryTint" />
+</ResourceDictionary>

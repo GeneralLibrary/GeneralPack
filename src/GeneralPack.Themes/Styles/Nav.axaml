@@ -1,0 +1,26 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+      侧栏导航内容层变色：ItemTemplate 里的图标底框/线性图标/文字随选中态变色。
+      必须用普通 Styles 的后代选择器（ControlTheme 内不允许直接嵌套后代选择器）——规范 §6.6 条件类模式。
+      载体是 ListBoxItem:selected（GeneralPackNavItem 主题，见 Controls/NavMenu.axaml）。
+    -->
+    <Style Selector="ListBoxItem:selected Border#NavIconBox">
+        <Setter Property="Background" Value="{DynamicResource GeneralPackColorOnPrimaryFaint}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Path#NavIcon">
+        <Setter Property="Stroke" Value="{DynamicResource GeneralPackColorTextOnPrimary}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected TextBlock.NavText">
+        <Setter Property="Foreground" Value="{DynamicResource GeneralPackColorTextOnPrimary}" />
+    </Style>
+
+    <!-- 右缘指示条：默认 Hidden，选中 Visible。元素上不写本地值（本地值优先级高于样式 setter，
+         IsVisible/Opacity 都会被本地 False/0 压住；Visibility 纯样式对样式，高特异性稳定生效） -->
+
+    <!-- 未选中项图标略深一档，与文字层级一致（Secondary） -->
+    <Style Selector="ListBoxItem Path#NavIcon">
+        <Setter Property="Stroke" Value="{DynamicResource GeneralPackColorTextSecondary}" />
+    </Style>
+</Styles>

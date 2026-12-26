@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>GeneralPack</AssemblyName>
+        <RootNamespace>GeneralPack</RootNamespace>
+        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Avalonia"/>
+        <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
+        <PackageReference Include="Irihi.Avalonia.Shared"/>
+        <PackageReference Include="Irihi.Ursa"/>
+        <PackageReference Include="Irihi.Ursa.Themes.Semi"/>
+        <PackageReference Include="ScottPlot.Avalonia"/>
+        <PackageReference Include="Semi.Avalonia"/>
+    </ItemGroup>
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\app.ico"/>
+    </ItemGroup>
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\app.ico"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\GeneralPack.Core\GeneralPack.Core.csproj"/>
+        <ProjectReference Include="..\GeneralPack.Themes\GeneralPack.Themes.csproj"/>
+    </ItemGroup>
+</Project>

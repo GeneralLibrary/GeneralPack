@@ -1,0 +1,47 @@
+<UserControl x:Class="GeneralPack.Views.SettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GeneralPack.ViewModels"
+             x:DataType="vm:SettingsPageViewModel"
+             Unloaded="OnUnloaded">
+    <!-- 设置页：页面头 + NSIS 工具链 / 默认输出 两张卡片 -->
+    <Grid MaxWidth="860" HorizontalAlignment="Left" RowDefinitions="Auto,*" RowSpacing="16">
+        <StackPanel Spacing="4">
+            <TextBlock Text="GENERALPACK" Classes="PageEyebrow" />
+            <TextBlock Text="设置" Classes="PageTitle" />
+            <TextBlock Text="NSIS 工具链路径与默认输出目录。修改在离开本页时自动保存。" Classes="PageDescription" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="16" VerticalAlignment="Top">
+            <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                    <TextBlock Text="NSIS 工具链" Classes="SectionTitle" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                        <TextBlock Text="makensis 路径" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                        <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding NsisPath}" PlaceholderText="留空 = 自动定位（程序目录 tools/nsis → PATH → 安装目录）" VerticalContentAlignment="Center" />
+                        <Button Grid.Column="2" Content="检测" Theme="{StaticResource GeneralPackSecondaryCompactButton}" Command="{Binding DetectCommand}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Theme="{StaticResource GeneralPackChip}" Padding="12,8" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                     Fill="{DynamicResource GeneralPackColorSuccess}" />
+                            <TextBlock Text="{Binding DetectedNsisPath}" Classes="PageDescription" />
+                            <TextBlock Text="{Binding DetectedVersion}" Classes="FooterNote" VerticalAlignment="Center"
+                                       IsVisible="{Binding DetectedVersion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                    <TextBlock Text="默认输出" Classes="SectionTitle" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                        <TextBlock Text="输出目录" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                        <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding DefaultOutputDir}" VerticalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

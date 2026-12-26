@@ -1,0 +1,189 @@
+<Window x:Class="GeneralPack.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GeneralPack.ViewModels"
+        xmlns:views="using:GeneralPack.Views"
+        x:DataType="vm:MainWindowViewModel"
+        Title="GeneralPack · 安装包制作"
+        Width="1280" Height="820" MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        WindowDecorations="None"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        RequestedThemeVariant="Light"
+
+        TransparencyLevelHint="Transparent"
+        TransparencyBackgroundFallback="Transparent"
+        Background="Transparent">
+
+    <!-- VM 类型 → View 的自动映射 -->
+    <Window.DataTemplates>
+        <DataTemplate DataType="vm:ProjectsPageViewModel">
+            <views:ProjectsView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:BuildPageViewModel">
+            <views:BuildView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:SettingsPageViewModel">
+            <views:SettingsView />
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <!-- 外壳三区（规范 §4.3 版式骨架）：页头 78 / 侧栏 210 / 内容区，三张页面级卡片（Theme=ShellCard）。
+         阴影画在边界之外：页面外边距 22 ≥ 模糊+偏移，容器一律不裁剪。 -->
+    <Grid x:Name="RootChrome" Margin="24">
+        <Border x:Name="RootFrame"
+                Background="{DynamicResource GeneralPackColorPageBackground}"
+                CornerRadius="{DynamicResource GeneralPackRadiusShell}"
+                BoxShadow="{DynamicResource GeneralPackShadowWindow}"
+                Padding="6">
+    <Grid x:Name="Root" Margin="16"
+          ColumnSpacing="{StaticResource GeneralPackPageSpacing}"
+          RowSpacing="{StaticResource GeneralPackPageSpacing}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{DynamicResource GeneralPackSidebarColumn}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="{DynamicResource GeneralPackHeaderRow}" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 页头：Logo 底框（36 r11 主色 + 光晕）+ 标题块 + 右侧状态胶囊 -->
+        <Border Grid.ColumnSpan="2" Theme="{StaticResource GeneralPackShellCard}">
+            <Grid Margin="26,0" ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                    <Border Width="36" Height="36"
+                            CornerRadius="{DynamicResource GeneralPackRadiusCompact}"
+                            Background="{DynamicResource GeneralPackColorPrimary}"
+                            BoxShadow="{DynamicResource GeneralPackShadowLogo}">
+                        <TextBlock Text="G"
+                                   Foreground="{DynamicResource GeneralPackColorTextOnPrimary}"
+                                   FontSize="{DynamicResource GeneralPackFontSizeSubtitle}"
+                                   FontWeight="{DynamicResource GeneralPackFontWeightBold}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="GeneralPack" Classes="SectionTitle" />
+                        <TextBlock Text="NSIS 安装包制作" Classes="FooterNote" />
+                    </StackPanel>
+                </StackPanel>
+                <!-- 拖动热区：页头空白区（拖动移动窗口，双击切换最大化） -->
+                <Border Grid.Column="1" Background="Transparent"
+                        PointerPressed="OnTitleBarPointerPressed" DoubleTapped="OnTitleBarDoubleTapped" />
+
+                <!-- 页头右侧：状态胶囊 + 自绘三键（规范 §6.8 关闭钮 36×36 r9，关闭悬停红） -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                    <Border Theme="{StaticResource GeneralPackChip}"
+                            CornerRadius="9999" Padding="14,8" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                                     Fill="{DynamicResource GeneralPackColorSuccess}" />
+                            <TextBlock Text="NSIS 3.13" Classes="FooterNote" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Width="1" Height="30" Background="{DynamicResource GeneralPackColorDivider}" Margin="0,0,2,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Classes="Caption" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnMinimizeClick"
+                                ToolTip.Tip="最小化">
+                            <Path Width="16" Height="16" Stretch="None"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" Data="M3,9 H13" />
+                        </Button>
+                        <Button Classes="Caption" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnMaximizeRestoreClick"
+                                ToolTip.Tip="最大化 / 还原">
+                            <Panel>
+                                <Path Width="16" Height="16" Stretch="None" x:Name="MaximizeIcon"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.5" Data="M3.5,4.5 H12.5 V13.5 H3.5 Z" />
+                                <Path Width="16" Height="16" Stretch="None" x:Name="RestoreIcon" IsVisible="False"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.5" Data="M5.5,6.5 H10.5 V11.5 H5.5 Z M6.5,6.5 V4 H11.5 V9" />
+                            </Panel>
+                        </Button>
+                        <Button Classes="Caption Close" Theme="{StaticResource GeneralPackCaptionButton}" Click="OnCloseClick"
+                                ToolTip.Tip="关闭">
+                            <Path Width="16" Height="16" Stretch="None"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" Data="M4,4 L12,12 M12,4 L4,12" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 侧栏导航（规范 §6.5）：SelectedItem 双向绑定当前页；指示条向右伸出卡片内边距，容器不裁剪 -->
+        <Border Grid.Row="1" Theme="{StaticResource GeneralPackShellCard}"
+                Padding="14,23,14,15">
+            <ListBox Theme="{StaticResource GeneralPackNavList}"
+                     ItemContainerTheme="{StaticResource GeneralPackNavItem}"
+                     ItemsSource="{Binding Pages}"
+                     SelectedItem="{Binding CurrentPage, Mode=TwoWay}">
+                <ListBox.DataTemplates>
+                    <!-- 每页专属线性图标（规范 §6.10）：描边色随选中态由 NavItem 主题的后代选择器切换 -->
+                    <DataTemplate DataType="vm:ProjectsPageViewModel">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="13">
+                            <Border Width="30" Height="30" Name="NavIconBox"
+                                    CornerRadius="{DynamicResource GeneralPackRadiusNavIcon}"
+                                    Background="{DynamicResource GeneralPackColorSurface}"
+                                    VerticalAlignment="Center">
+                                <Path Name="NavIcon" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource GeneralPackColorTextTertiary}"
+                                      StrokeThickness="1.6" StrokeJoin="Round"
+                                      Data="M4,15.5 V6.5 A1.5,1.5 0 0 1 5.5,5 H10 L12,7 H18.5 A1.5,1.5 0 0 1 20,8.5 V15.5 A1.5,1.5 0 0 1 18.5,17 H5.5 A1.5,1.5 0 0 1 4,15.5 Z" />
+                            </Border>
+                            <TextBlock Text="{Binding Title}" Classes="NavText" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource GeneralPackFontSizeBody}"
+                                       Foreground="{DynamicResource GeneralPackColorTextSecondary}" />
+                        </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:BuildPageViewModel">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="13">
+                            <Border Width="30" Height="30" Name="NavIconBox"
+                                    CornerRadius="{DynamicResource GeneralPackRadiusNavIcon}"
+                                    Background="{DynamicResource GeneralPackColorSurface}"
+                                    VerticalAlignment="Center">
+                                <Path Name="NavIcon" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource GeneralPackColorTextTertiary}"
+                                      StrokeThickness="1.6" StrokeJoin="Round"
+                                      Data="M12,3.5 L19.5,7.25 V16.75 L12,20.5 L4.5,16.75 V7.25 Z M4.5,7.25 L12,11 L19.5,7.25 M12,11 V20.5" />
+                            </Border>
+                            <TextBlock Text="{Binding Title}" Classes="NavText" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource GeneralPackFontSizeBody}"
+                                       Foreground="{DynamicResource GeneralPackColorTextSecondary}" />
+                        </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:SettingsPageViewModel">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="13">
+                            <Border Width="30" Height="30" Name="NavIconBox"
+                                    CornerRadius="{DynamicResource GeneralPackRadiusNavIcon}"
+                                    Background="{DynamicResource GeneralPackColorSurface}"
+                                    VerticalAlignment="Center">
+                                <Path Name="NavIcon" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource GeneralPackColorTextTertiary}"
+                                      StrokeThickness="1.6" StrokeJoin="Round"
+                                      Data="M4,8.5 H20 M4,15.5 H20 M9,8.5 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M15,15.5 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+                            </Border>
+                            <TextBlock Text="{Binding Title}" Classes="NavText" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource GeneralPackFontSizeBody}"
+                                       Foreground="{DynamicResource GeneralPackColorTextSecondary}" />
+                        </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+        </Border>
+
+        <!-- 内容区 -->
+        <Border Grid.Row="1" Grid.Column="1" Theme="{StaticResource GeneralPackShellCard}">
+            <ContentControl Content="{Binding CurrentPage}" Margin="22" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Border>
+    </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,10 @@
+MakeNSIS v3.13 - Copyright 1999-2026 Contributors
+See the file COPYING for license details.
+Credits can be found in the Users Manual.
+
+Processing config: D:\GitHub\GeneralPack\tools\nsis\nsis-3.13\nsisconf.nsh
+Processing script file: "sample-fail.nsi" (UTF8)
+File: "data\does-not-exist.dll" -> no files found.
+Usage: File [/nonfatal] [/a] ([/r] [/x filespec [...]] filespec [...] |
+   /oname=outfile one_file_only)
+Error in script "sample-fail.nsi" on line 10 -- aborting creation process

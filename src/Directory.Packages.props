@@ -1,0 +1,24 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <!-- 2026-12-26 核实的最新稳定组合；构建失败时回退到
+             GeneralUpdate-Samples 已跑通组合（Avalonia 12.2.0 / Semi 12.1.0.2 / Ursa 2.3.1） -->
+        <AvaloniaVersion>12.2.2</AvaloniaVersion>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+        <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+        <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+        <PackageVersion Include="Semi.Avalonia" Version="12.2.0" />
+        <PackageVersion Include="Irihi.Ursa" Version="2.3.2" />
+        <PackageVersion Include="Irihi.Ursa.Themes.Semi" Version="2.3.2" />
+        <PackageVersion Include="Irihi.Avalonia.Shared" Version="0.5.0" />
+        <!-- 曲线图：阶段 3 使用；LiveChartsCore 2.2.0 仍依赖 Avalonia 11，不可用 -->
+        <PackageVersion Include="ScottPlot.Avalonia" Version="5.1.59" />
+        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+        <PackageVersion Include="xunit" Version="2.9.3" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    </ItemGroup>
+</Project>

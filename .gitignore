@@ -55,3 +55,20 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# GeneralPack
+# NSIS toolchain fetched by tools/get-nsis.ps1 (not committed)
+tools/nsis/
+# fixture build outputs
+tests/fixtures/nsis/*.exe
+# publish output (tools/publish.ps1)
+publish/
+
+# 演示项目（体验用，不入库）
+demo/
+
+# editor backups
+*.bak
+
+# 文档仅本地保留，不入库
+docs/*.md

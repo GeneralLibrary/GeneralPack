@@ -1,0 +1,13 @@
+<UserControl x:Class="GeneralPack.Views.MetricCard"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sp="using:ScottPlot.Avalonia">
+    <!-- 指标卡（规范 §3 数据优先于标签）：标签小字在上、实时大数字（Display 36/Bold）其次、滚动曲线铺满剩余。曲线由宿主渲染定时器喂点。 -->
+    <Border Theme="{StaticResource GeneralPackCard}" Padding="20,16">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+            <TextBlock x:Name="TitleText" Classes="SectionCaption" />
+            <TextBlock x:Name="ValueText" Classes="MetricValue" Margin="0,2,0,0" Grid.Row="1" />
+            <sp:AvaPlot x:Name="Plot" Grid.Row="2" MinHeight="96" />
+        </Grid>
+    </Border>
+</UserControl>

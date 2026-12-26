@@ -1,0 +1,10 @@
+<Application x:Class="GeneralPack.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:GeneralPack.Themes"
+             RequestedThemeVariant="Light">
+    <!-- 设计稿仅浅色：token 不分明暗，固定 Light -->
+    <Application.Styles>
+        <themes:GeneralPackTheme />
+    </Application.Styles>
+</Application>

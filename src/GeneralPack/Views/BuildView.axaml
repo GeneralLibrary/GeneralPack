@@ -1,0 +1,231 @@
+<UserControl x:Class="GeneralPack.Views.BuildView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GeneralPack.ViewModels"
+             xmlns:sp="using:ScottPlot.Avalonia"
+             xmlns:u="using:Ursa.Controls"
+             xmlns:views="using:GeneralPack.Views"
+             x:DataType="vm:BuildPageViewModel">
+    <!-- 制作页：操作栏（标题块 + 按钮组）+ 编辑区 + 制作中面板（ShowBuildPanel 时盖住编辑区） -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
+
+        <!-- 操作栏：左侧标题块，右侧按钮组（规范 §6.1 按钮 46 高成对） -->
+        <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Text="制作安装包" Classes="SectionTitle" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding ProjectTitle}" Classes="PageDescription" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                        <TextBlock Text="·" Classes="PageDescription" />
+                        <TextBlock Text="{Binding StatusText}" Classes="FooterNote" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button x:Name="SaveButton" Content="保存" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnSaveClick" IsEnabled="{Binding !IsBuilding}" />
+                    <Button Content="校验" Theme="{StaticResource GeneralPackSecondaryButton}" Command="{Binding ValidateCommand}" IsEnabled="{Binding !IsBuilding}" />
+                    <Button Content="脚本预览" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnPreviewScriptClick" IsEnabled="{Binding !IsBuilding}" />
+                    <Button x:Name="CancelButton" Content="取消" Theme="{StaticResource GeneralPackSecondaryButton}" Click="OnCancelClick"
+                            IsEnabled="{Binding IsBuilding}" IsVisible="{Binding IsBuilding}" />
+                    <Button x:Name="BuildButton" Content="制作安装包" Theme="{StaticResource GeneralPackPrimaryButton}"
+                            Command="{Binding BuildCommand}" IsEnabled="{Binding !IsBuilding}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 编辑区（制作中/完成后被对应面板替代：HasResult 时隐藏，避免表单从紧凑完成面板下方露出半截） -->
+        <Panel Grid.Row="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !HasResult}">
+                <StackPanel Spacing="16">
+                    <!-- 基本信息 -->
+                    <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                            <TextBlock Text="基本信息" Classes="SectionTitle" />
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="应用名称" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding ProjectName}" PlaceholderText="如 MyApp" VerticalContentAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="版本号" Margin="16,0,0,0" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="3" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Version}" PlaceholderText="1.0.0" MinWidth="160" VerticalContentAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="出版者" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Publisher}" PlaceholderText="公司或个人名称（写入卸载注册表信息）" VerticalContentAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 安装文件 -->
+                    <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                            <TextBlock Text="安装文件" Classes="SectionTitle" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="源目录" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Sources[0].Path}" PlaceholderText="待安装文件的目录（如发布产物目录）" VerticalContentAlignment="Center" />
+                                <Button Grid.Column="2" Content="选择" Theme="{StaticResource GeneralPackSecondaryCompactButton}" x:Name="PickSourceButton" Click="OnPickSourceClick" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 安装选项 -->
+                    <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                            <TextBlock Text="安装选项" Classes="SectionTitle" />
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="安装范围" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <ComboBox Grid.Column="1" SelectedIndex="{Binding ModeIndex}" MinWidth="200" VerticalAlignment="Center">
+                                    <ComboBoxItem Content="所有用户（需管理员）" />
+                                    <ComboBoxItem Content="当前用户" />
+                                </ComboBox>
+                                <TextBlock Grid.Column="2" Text="体系结构" Width="88" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <ComboBox Grid.Column="3" SelectedIndex="{Binding ArchIndex}" MinWidth="160" VerticalAlignment="Center">
+                                    <ComboBoxItem Content="x64" />
+                                    <ComboBoxItem Content="x86" />
+                                </ComboBox>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="安装目录" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Install.Dir}" VerticalContentAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 快捷方式 -->
+                    <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                            <TextBlock Text="快捷方式与运行" Classes="SectionTitle" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="主程序" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Shortcuts.MainExe}" PlaceholderText="相对安装目录，如 MyApp.exe" VerticalContentAlignment="Center" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <CheckBox Content="创建桌面快捷方式" IsChecked="{Binding Project.Shortcuts.Desktop}" />
+                                <CheckBox Content="创建开始菜单快捷方式" IsChecked="{Binding Project.Shortcuts.StartMenu}" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="装后运行" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Shortcuts.RunAfter}" PlaceholderText="安装完成后自动运行（可留空）" VerticalContentAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 构建选项 -->
+                    <Border Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="{DynamicResource GeneralPackFormRowSpacing}">
+                            <TextBlock Text="构建选项" Classes="SectionTitle" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="输出目录" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Build.OutputDir}" VerticalContentAlignment="Center" />
+                                <Button Grid.Column="2" Content="选择" Theme="{StaticResource GeneralPackSecondaryCompactButton}" x:Name="PickOutputButton" Click="OnPickOutputClick" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource GeneralPackFormColumnSpacing}" MinHeight="{DynamicResource GeneralPackFormFieldHeight}">
+                                <TextBlock Text="文件名" Width="88" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <TextBox Grid.Column="1" Theme="{StaticResource GeneralPackInputBox}" Text="{Binding Project.Build.FileName}" VerticalContentAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="压缩算法" Width="88" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource GeneralPackColorTextTertiary}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                                <ComboBox Grid.Column="3" SelectedIndex="{Binding CompressorIndex}" MinWidth="160" VerticalAlignment="Center">
+                                    <ComboBoxItem Content="LZMA（推荐）" />
+                                    <ComboBoxItem Content="zlib" />
+                                    <ComboBoxItem Content="bzip2" />
+                                </ComboBox>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <CheckBox Content="固实压缩（压缩率略高，进度不可预估）" IsChecked="{Binding Project.Build.Solid}" />
+                                <CheckBox Content="生成卸载程序" IsChecked="{Binding Project.Install.Uninstall}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 校验结果 -->
+                    <Border IsVisible="{Binding HasIssues}" Theme="{StaticResource GeneralPackCard}" Padding="{DynamicResource GeneralPackContentPadding}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="校验结果" Classes="SectionTitle" />
+                            <ItemsControl ItemsSource="{Binding Issues}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="{DynamicResource GeneralPackRadiusSmall}" Padding="12,8"
+                                                Background="{DynamicResource GeneralPackColorDangerSoft}">
+                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource GeneralPackFontSizeCaption}"
+                                                       Foreground="{DynamicResource GeneralPackColorText}" TextWrapping="Wrap" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 制作中面板：Loading + 阶段 + 进度条 + 三指标卡 + 日志（静态行高；行高绑定会导致 XamlIl 跳过编译） -->
+            <Border IsVisible="{Binding IsBuilding}" Theme="{StaticResource GeneralPackCard}" Padding="24,22">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
+                    <!-- 阶段与当前文件 -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                            <u:Loading IsLoading="True" Width="22" Height="22">
+                                <u:Loading.Indicator>
+                                    <Ellipse Width="14" Height="14" StrokeThickness="3"
+                                             Stroke="{DynamicResource GeneralPackColorPrimary}" />
+                                </u:Loading.Indicator>
+                            </u:Loading>
+                            <TextBlock Text="{Binding StageText}" Classes="SectionTitle" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding CurrentFileText}" VerticalAlignment="Center"
+                                   Classes="FooterNote" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                    </Grid>
+                    <ProgressBar Grid.Row="1" Minimum="0" Maximum="100" Value="{Binding BuildPercent, Mode=OneWay}"
+                                 Height="8" CornerRadius="4" />
+
+                    <!-- 三张指标卡 -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                        <views:MetricCard x:Name="CpuCard" Title="CPU · 单核口径" LineColorHex="#1F69E0" />
+                        <views:MetricCard Grid.Column="1" x:Name="MemCard" Title="内存" LineColorHex="#37A877" />
+                        <views:MetricCard Grid.Column="2" x:Name="SizeCard" Title="安装包大小" LineColorHex="#4355FF" />
+                    </Grid>
+
+                    <!-- 日志 -->
+                    <Border Grid.Row="3" Theme="{StaticResource GeneralPackStatCard}" Padding="12,8" Height="132">
+                        <TextBox x:Name="LogBox" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                 Background="Transparent" FontFamily="Consolas, monospace"
+                                 FontSize="{DynamicResource GeneralPackFontSizeCaption}"
+                                 AcceptsReturn="True" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 完成面板：结果卡 + 日志（垂直贴合内容不撑满，日志最多 200 高内部滚动） -->
+            <Border IsVisible="{Binding HasResult}" Theme="{StaticResource GeneralPackCard}" Padding="24,22"
+                    VerticalAlignment="Top">
+                <Grid RowDefinitions="Auto,Auto" RowSpacing="16">
+                    <!-- 结果卡 -->
+                    <Border CornerRadius="{DynamicResource GeneralPackRadiusInner}"
+                            Background="{DynamicResource GeneralPackColorPrimaryTint}" Padding="16,12">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource GeneralPackColorText}" FontSize="{DynamicResource GeneralPackFontSizeBodyLarge}" />
+                            <!-- 闭环出口：回到编辑区（主操作在右）、重做同配置、成功后打开产物目录 -->
+                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Left">
+                                <Button Content="打开所在文件夹" Theme="{StaticResource GeneralPackSecondaryCompactButton}"
+                                        Command="{Binding OpenOutputFolderCommand}" IsVisible="{Binding HasOutputPath}" />
+                                <Button Content="重新制作" Theme="{StaticResource GeneralPackSecondaryCompactButton}"
+                                        Command="{Binding BuildCommand}" />
+                                <Button Content="返回编辑" Theme="{StaticResource GeneralPackPrimaryCompactButton}"
+                                        Command="{Binding CloseResultCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 日志（完成后可回看编译统计） -->
+                    <Border Grid.Row="1" Theme="{StaticResource GeneralPackStatCard}" Padding="12,8">
+                        <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                 Background="Transparent" FontFamily="Consolas, monospace"
+                                 FontSize="{DynamicResource GeneralPackFontSizeCaption}"
+                                 AcceptsReturn="True" TextWrapping="NoWrap" MaxHeight="200" />
+                    </Border>
+                </Grid>
+            </Border>
+        </Panel>
+    </Grid>
+</UserControl>

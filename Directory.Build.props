@@ -1,0 +1,14 @@
+<Project>
+    <!-- 所有工程共用：SDK 版本由 global.json 决定，TFM/语言特性统一在这里 -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <!-- 本仓库不发 NuGet 包；SDK 10 的 SourceLink 对此仓库误报 RevisionId 校验错误，禁用 -->
+        <EnableSourceLink>false</EnableSourceLink>
+        <SourceLinkEnabled>false</SourceLinkEnabled>
+        <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    </PropertyGroup>
+</Project>

@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:semi="https://irihi.tech/semi"
+        x:Class="GeneralPack.Themes.GeneralPackTheme">
+    <!--
+      GeneralPack 应用主题入口：组合根级的唯一样式来源。内嵌 Semi.Avalonia 与 Ursa（Semi 皮肤）作为基座主题。
+      资源区（先于基座主题被查找）放设计 token 与本库控件主题；文字角色类排在基座之后。
+      外壳只需在 Application.Styles 中放置一行 <themes:GeneralPackTheme />，不要再并列放入 Semi/Ursa 主题。
+      设计稿只有浅色方案，token 不区分主题变体，外壳须固定 RequestedThemeVariant="Light"。
+    -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="Tokens/_index.axaml" />
+                <ResourceInclude Source="Bridges/Semi.axaml" />
+                <ResourceInclude Source="Controls/_index.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- 基座主题：Semi（Avalonia 内置控件）与 Ursa（扩展控件，复用 Semi token，必须排在 Semi 之后） -->
+    <semi:SemiTheme Locale="zh-CN" />
+    <semi:UrsaSemiTheme Locale="zh-CN" />
+
+    <!-- 本库的样式类（文本角色、状态指示）：排在基座之后，同等特异性下优先 -->
+    <StyleInclude Source="Styles/_index.axaml" />
+</Styles>

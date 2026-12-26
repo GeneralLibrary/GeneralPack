@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GeneralPack.Core/GeneralPack.Core.csproj" />
+    <Project Path="src/GeneralPack.Tests/GeneralPack.Tests.csproj" />
+    <Project Path="src/GeneralPack.Themes/GeneralPack.Themes.csproj" />
+    <Project Path="src/GeneralPack/GeneralPack.csproj" />
+  </Folder>
+</Solution>

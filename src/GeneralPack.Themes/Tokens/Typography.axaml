@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+      字体 token。字号取自 docs/UI设计规范.md §3（解析自 docs/1208设备软件ui优化.fig），按文字角色命名：
+      视图只声明角色（标题/正文/说明……），调整字号时只改这里。
+      字体族沿用 Semi 的 SemiFontFamilyRegular（Inter + 系统中文字体回退），不单独定义。
+    -->
+
+    <!-- 字号 -->
+    <x:Double x:Key="GeneralPackFontSizeMicro">10</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeCaption">12</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeBody">14</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeBodyLarge">16</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeSubtitle">18</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeTitle">20</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeDialogTitle">22</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeHeadline">24</x:Double>
+    <x:Double x:Key="GeneralPackFontSizeDisplay">36</x:Double>
+
+    <!-- 字重 -->
+    <FontWeight x:Key="GeneralPackFontWeightMedium">500</FontWeight>
+    <FontWeight x:Key="GeneralPackFontWeightBold">700</FontWeight>
+
+    <!-- 字距 -->
+    <x:Double x:Key="GeneralPackLetterSpacingCaption">1.5</x:Double>
+    <x:Double x:Key="GeneralPackLetterSpacingEyebrow">2</x:Double>
+</ResourceDictionary>

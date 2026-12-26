@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Core 是纯 .NET 库：承载 NSIS 后端、项目模型、构建流水线与指标采样，禁止引用任何 UI 框架 -->
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing"/>
+    </ItemGroup>
+</Project>

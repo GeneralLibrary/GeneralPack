@@ -1,0 +1,3 @@
+This is a placeholder payload for the GeneralPack NSIS fixture build (sample-ok).
+It simulates an application binary so that the File instruction has real bytes
+to compress. Do not execute; it is plain text on purpose.
